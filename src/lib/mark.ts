@@ -20,13 +20,16 @@ type Options = {
   spacing: number;
   /** Break the rings into separate ridges, as in a real print. */
   breaks: boolean;
+  /** 0 is the DSCS mark. Any other number is a different finger. */
+  seed: number;
 };
 
 const CENTRE_Y = -0.3;
 const TAU = Math.PI * 2;
 
-function ringPoint(k: number, r: number, a: number): Point {
-  const wobble = 1 + 0.028 * Math.sin(2 * a + k * 0.4) + 0.018 * Math.sin(3 * a - k * 0.55);
+function ringPoint(k: number, r: number, a: number, seed: number): Point {
+  const own = seed ? 1.7 : 1;
+  const wobble = 1 + own * (0.028 * Math.sin(2 * a + k * 0.4 + seed * 1.9) + 0.018 * Math.sin(3 * a - k * 0.55 + seed * 2.7));
   return [r * wobble * Math.cos(a), CENTRE_Y + r * 1.13 * wobble * Math.sin(a)];
 }
 
@@ -96,11 +99,12 @@ function trace(x: number, y: number, k: number, rings: number, side: 1 | -1, top
 }
 
 export function fingerprint(options: Partial<Options> = {}): Ridge[] {
-  const { rings, inner, spacing, breaks } = {
+  const { rings, inner, spacing, breaks, seed } = {
     rings: 10,
     inner: 0.075,
     spacing: 0.083,
     breaks: true,
+    seed: 0,
     ...options,
   };
   const heights = [1.25, 1.04, 1.17, 0.95, 1.1, 0.9, 1.05, 0.86, 0.97, 0.78];
@@ -121,7 +125,7 @@ export function fingerprint(options: Partial<Options> = {}): Ridge[] {
     const cuts = breaks
       ? k < 2
         ? [Math.PI * (1.35 + 0.3 * k)]
-        : [Math.PI * (1.08 + ((k * 0.37) % 0.42)), Math.PI * (1.58 + ((k * 0.29) % 0.38))]
+        : [Math.PI * (1.08 + ((k * 0.37 + seed * 0.13) % 0.42)), Math.PI * (1.58 + ((k * 0.29 + seed * 0.17) % 0.38))]
       : [Math.PI * 1.5];
     const gap = breaks ? 0.032 / r : 0;
 
@@ -136,7 +140,7 @@ export function fingerprint(options: Partial<Options> = {}): Ridge[] {
     spans.forEach(([a0, a1], index) => {
       const steps = Math.max(8, Math.ceil(((a1 - a0) * r) / 0.02));
       const arc: Point[] = [];
-      for (let i = 0; i <= steps; i++) arc.push(ringPoint(k, r, a0 + ((a1 - a0) * i) / steps));
+      for (let i = 0; i <= steps; i++) arc.push(ringPoint(k, r, a0 + ((a1 - a0) * i) / steps, seed));
 
       const isLeft = index === 0;
       const isRight = index === spans.length - 1;
@@ -147,7 +151,7 @@ export function fingerprint(options: Partial<Options> = {}): Ridge[] {
       }
       const run = isLeft ? arc.slice().reverse() : arc;
       const [x, y] = run[run.length - 1];
-      const top = heights[(k + (isLeft ? 3 : 0)) % heights.length];
+      const top = heights[(k + seed + (isLeft ? 3 : 0)) % heights.length];
       const side = isLeft ? -1 : 1;
       ridges.push({ points: smooth([...run, ...trace(x, y, k, rings, side, top)], 2), pad: true });
     });

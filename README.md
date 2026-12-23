@@ -33,6 +33,11 @@ One canvas sits behind the text on every page and never unmounts.
   `src/components/Intro.tsx`. It plays once per browser; the footer has a replay link.
 - `src/lib/mark.ts`: generates the fingerprint used by the logo, intro, emblem and 3D.
 
+The team page turns every person in `committees` into a point in the fingerprint and a card in
+the constellation; nothing else needs changing when people are added. Give each person a `name`,
+and optionally `photo` (file in `public/people`, written as `"/people/name.jpg"`), `batch`, `bio`
+and `links`. The motion is in `src/three/Constellation.tsx`, the card layout in `src/three/sky.ts`.
+
 Each page shows a still image of its 3D from first paint, then swaps to the live canvas.
 After changing the logo, Sentinel, the lighting or a page's opening scene, run
 `npm run stills` (instructions at the top of `scripts/stills.mjs`) or the swap will jump.

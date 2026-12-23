@@ -23,6 +23,8 @@ export type SlotConfig = {
   flow?: number;
   /** This scene is framed by the opening film and outranks the page beneath it. */
   opening?: boolean;
+  /** Draw the member constellation (team page). */
+  constellation?: boolean;
   /** Show the application layers of the Capture The Code model. */
   plates?: boolean;
 };

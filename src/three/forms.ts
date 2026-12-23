@@ -16,7 +16,8 @@ export type FormName =
   | "signal"
   | "busBroken"
   | "busFixed"
-  | "scatter";
+  | "scatter"
+  | "dust";
 
 const print = fingerprint();
 export const RIDGES = print.length;
@@ -64,7 +65,10 @@ function bus(i: number, s: number): V3 {
   return [(col - (cols - 1) / 2) * 0.23, 1.3 - 2.6 * s, (row - (rows - 1) / 2) * 0.23];
 }
 
-const forms: Record<Exclude<FormName, "fingerprint">, Form> = {
+/** Forms drawn from the print itself. "dust" hides the ridges so particles can stand in. */
+type Printed = "fingerprint" | "dust";
+
+const forms: Record<Exclude<FormName, Printed>, Form> = {
   // Curriculum in layers, each resting on a wider one.
   strata(i, s) {
     const layers = 5;
@@ -190,12 +194,12 @@ export function formPositions(name: FormName): Float32Array {
   if (hit) return hit;
   const data = new Float32Array(RIDGES * SAMPLES * 3);
   for (let i = 0; i < RIDGES; i++) {
-    const flat = name === "fingerprint" ? resample(print[i].points, SAMPLES) : null;
+    const flat = name === "fingerprint" || name === "dust" ? resample(print[i].points, SAMPLES) : null;
     for (let j = 0; j < SAMPLES; j++) {
       const s = j / (SAMPLES - 1);
       const p: V3 = flat
         ? [flat[j][0], flat[j][1], 0]
-        : forms[name as Exclude<FormName, "fingerprint">](i, s);
+        : forms[name as Exclude<FormName, Printed>](i, s);
       data.set(p, (i * SAMPLES + j) * 3);
     }
   }
@@ -217,4 +221,5 @@ export const FORM_RADIUS: Record<FormName, number> = {
   busBroken: 0.011,
   busFixed: 0.011,
   scatter: 0.0075,
+  dust: 0,
 };

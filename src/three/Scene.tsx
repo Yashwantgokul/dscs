@@ -4,6 +4,7 @@ import { Environment, Lightformer } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { Constellation } from "./Constellation";
 import { Director } from "./Director";
 import { live } from "./live";
 import { Plates } from "./Plates";
@@ -93,6 +94,7 @@ export default function Scene() {
       <Director />
       <Studio />
       <Ridges />
+      <Constellation />
       <Plates />
       <Sentinel />
       <Renderer />

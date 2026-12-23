@@ -131,19 +131,29 @@ export type Person = {
   photo?: string;
   batch?: string;
   bio?: string;
+  /** What the role is responsible for. Shown even before a name is announced. */
+  duty?: string;
   links?: { label: string; href: string }[];
 };
 
-/** Newest committee first. Add a new entry each year; earlier ones stay browsable. */
-export const committees: { year: string; faculty: Person[]; core: Person[] }[] = [
+/**
+ * Newest committee first. Add a new entry each year; earlier ones stay browsable.
+ * Everyone listed becomes a point in the team page's fingerprint and a card in its
+ * constellation. Put photos in public/people and use "/people/name.jpg".
+ */
+export const committees: { year: string; faculty: Person[]; core: Person[]; members?: Person[] }[] = [
   {
     year: "Current committee",
-    faculty: [{ role: "Dean, SCOPE" }, { role: "Head of Department" }, { role: "Faculty Coordinators" }],
+    faculty: [
+      { role: "Dean, SCOPE", duty: "Oversees the society on behalf of the school." },
+      { role: "Head of Department", duty: "Connects the society's work to the department's." },
+      { role: "Faculty Coordinators", duty: "Guide activities and mentor the committee." },
+    ],
     core: [
-      { role: "Programme Representatives" },
-      { role: "Technical Convener" },
-      { role: "Event Management Convener" },
-      { role: "Outreach Convener" },
+      { role: "Programme Representatives", duty: "Carry the voice of each academic programme." },
+      { role: "Technical Convener", duty: "Leads technical workshops, challenges, research and the Capture The Code platform." },
+      { role: "Event Management Convener", duty: "Leads scheduling, logistics, permissions and event days." },
+      { role: "Outreach Convener", duty: "Leads industry connections, alumni engagement, sponsorships and social media." },
     ],
   },
 ];
