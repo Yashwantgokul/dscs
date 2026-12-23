@@ -5,6 +5,9 @@
  *   npm run build && npm start        (in one terminal)
  *   npm run stills                    (in another; then rebuild)
  *
+ * The showcase page only exists once it has photos; to photograph it before then,
+ * build with NEXT_PUBLIC_PREVIEW=1.
+ *
  * Uses the Chrome already on this machine. Set CHROME_PATH or SITE_URL to override.
  */
 import puppeteer from "puppeteer-core";
@@ -12,7 +15,9 @@ import sharp from "sharp";
 
 const site = process.env.SITE_URL ?? "http://localhost:3000";
 const chrome = process.env.CHROME_PATH;
-const pages = ["home", "about", "team", "initiatives", "events", "resources", "community", "contact"];
+// All of them, or only those named: npm run stills showcase
+const named = process.argv.slice(2);
+const pages = named.length ? named : ["home", "about", "team", "showcase", "initiatives", "events", "resources", "community", "contact"];
 const shapes = [
   { suffix: "", width: 1920, height: 1080, scale: 1, size: 1050 },
   { suffix: "-tall", width: 390, height: 844, scale: 3, size: 900 },

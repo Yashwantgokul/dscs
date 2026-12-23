@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "photos": "node scripts/photos.mjs",
+    "predev": "npm run photos --silent",
     "dev": "next dev",
+    "prebuild": "npm run photos --silent",
     "build": "next build",
     "start": "next start",
     "stills": "node scripts/stills.mjs",

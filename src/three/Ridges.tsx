@@ -91,16 +91,24 @@ export function Ridges() {
   const pads = useRef<THREE.InstancedMesh>(null);
 
   const kit = useMemo(() => {
-    const uniforms = { uTime: { value: 0 }, uFlow: { value: 0 } };
+    const uniforms = { uTime: { value: 0 }, uFlow: { value: 0 }, uWave: { value: 0 } };
     const material = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.2, envMapIntensity: 1.15 });
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = shader.vertexShader
         .replace(
           "#include <common>",
-          "#include <common>\nattribute float aAlong, aSeed;\nvarying float vAlong, vSeed;",
+          "#include <common>\nattribute float aAlong, aSeed;\nuniform float uTime, uWave;\nvarying float vAlong, vSeed;",
         )
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvAlong = aAlong; vSeed = aSeed;");
+        .replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+          vAlong = aAlong; vSeed = aSeed;
+          // Cloth: still at the pole, loosest at the far end.
+          float hang = uWave * max(0.0, position.x + 0.94);
+          transformed.z += hang * 0.13 * sin(position.x * 3.6 + position.y * 0.9 - uTime * 2.9);
+          transformed.y += hang * 0.045 * sin(position.x * 2.7 - uTime * 2.2);`,
+        );
       shader.fragmentShader = shader.fragmentShader
         .replace(
           "#include <common>",
@@ -188,6 +196,8 @@ export function Ridges() {
     kit.padMaterial.color.copy(tint);
     kit.uniforms.uTime.value = stage.reduced ? 0.4 : state.clock.elapsedTime;
     kit.uniforms.uFlow.value = r.flow;
+    const wave = r.form === "flag" ? 1 : 0;
+    kit.uniforms.uWave.value = snap ? wave : damp(kit.uniforms.uWave.value, wave, 2, dt);
   });
 
   return (

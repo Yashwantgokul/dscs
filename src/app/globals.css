@@ -219,6 +219,82 @@
   [data-dense] .sky-seat:not([data-near]) .sky-role {
     display: none;
   }
+  /* The photo walk: Showcase.tsx moves each stop; the photo inside stays untouched. */
+  .walk {
+    position: absolute;
+    inset: 0 0 3.5rem;
+    perspective: 1200px;
+    pointer-events: none;
+  }
+  .walk-stop {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(84vw, calc(66svh * var(--ratio)));
+    visibility: hidden;
+    pointer-events: auto;
+    will-change: transform, opacity;
+  }
+  /* Grey in the distance, in colour once you arrive. */
+  .walk-stop img,
+  .fan img {
+    filter: grayscale(1);
+    transition: filter 0.7s;
+  }
+  .walk-stop[data-active] img,
+  .fan:is(:hover, :focus-visible) img {
+    filter: grayscale(0);
+  }
+  .walk-shade {
+    position: absolute;
+    inset: 0;
+    border-radius: 0.5rem;
+    background: var(--color-obsidian);
+    pointer-events: none;
+  }
+  .viewer {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    background: var(--color-obsidian);
+    color: #fff;
+  }
+  .viewer[open] {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .viewer-photo {
+    position: relative;
+    margin: clamp(1rem, 3vw, 3rem) clamp(1rem, 3vw, 3rem) 0;
+  }
+  /* Three photos standing in an arc; they turn to face you when pointed at. */
+  .fan {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(0.5rem, 1.6vw, 1.75rem);
+    perspective: 1400px;
+  }
+  .fan-photo {
+    display: block;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .fan-photo:first-child {
+    transform: rotateY(24deg);
+  }
+  .fan-photo:last-child {
+    transform: rotateY(-24deg);
+  }
+  .fan-photo:nth-child(2) {
+    transform: translateZ(-70px);
+  }
+  .fan:is(:hover, :focus-visible) .fan-photo {
+    transform: none;
+  }
+
   .profile {
     margin: auto;
     width: min(52rem, calc(100vw - 2 * var(--gutter)));

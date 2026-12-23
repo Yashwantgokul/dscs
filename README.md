@@ -19,6 +19,13 @@ until `events` has its first entry. Initiatives are planned, so that page is
 hidden too: set `initiatives` to `true` in `show` to publish it. The contact form stays disabled until
 `site.email` is set.
 
+Photos of past events go in `photos/<event>` (for example `photos/guided-ctf`), as JPG or PNG. They are
+shown in order of file name. `npm run photos` shrinks them, removes hidden data such as GPS location and
+saves them to `public/showcase`; it also runs before `npm run dev` and `npm run build`. Commit
+`public/showcase` and `src/content/photos.json`; the originals stay out of Git. The event's title, text,
+date, facts and captions are in `showcase` in `site.ts`. The Showcase page, its menu link and the home
+page section stay hidden from visitors until an event has photos.
+
 Sponsors and companies go in `partners` in the same file, with logos in `public/partners`
 (use the version meant for white backgrounds; they are shown in greyscale). The moving strip above
 the footer invites partners until the list has an entry, then shows the list.

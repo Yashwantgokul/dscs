@@ -1,4 +1,5 @@
 import type { FormName } from "@/three/forms";
+import photos from "./photos.json";
 
 /**
  * Everything the committee is likely to change lives in this file.
@@ -43,12 +44,49 @@ export const show: { initiatives: boolean } = {
   initiatives: false,
 };
 
+export type Showcase = {
+  /** Also the folder name: photos go in photos/<slug>, then run `npm run photos`. */
+  slug: string;
+  title: string;
+  text: string;
+  /** As it should read, e.g. "14 November 2026" */
+  date?: string;
+  venue?: string;
+  /** Short facts under the photos, e.g. ["Took part", "120 students"] */
+  facts?: [string, string][];
+  /** Photo file name without its ending, then the caption, e.g. { "01": "Opening session" } */
+  captions?: Record<string, string>;
+};
+/** Things DSCS has already run, newest first. An event appears once it has photos. */
+export const showcase: Showcase[] = [
+  {
+    slug: "guided-ctf",
+    title: "Guided CTF",
+    text: "A capture the flag is a set of security puzzles, each one hiding a flag. In ours, nobody had to find them alone.",
+  },
+];
+
+type Photo = { id: string; src: string; width: number; height: number };
+const photosOf = (slug: string) => (photos as Record<string, Photo[]>)[slug] ?? [];
+/** While developing, events without photos show blank frames so the page can be judged. */
+const preview = process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_PREVIEW === "1";
+export const shownEvents = showcase.filter((event) => preview || photosOf(event.slug).length > 0);
+export const hasShowcase = shownEvents.length > 0;
+
+export function framesOf(event: Showcase) {
+  const real = photosOf(event.slug);
+  if (real.length) return { real: true, frames: real.map((photo) => ({ ...photo, caption: event.captions?.[photo.id] })) };
+  const shapes = [[3, 2], [3, 2], [2, 3], [3, 2], [16, 9], [3, 2], [2, 3], [3, 2]];
+  return { real: false, frames: shapes.map(([width, height], i) => ({ id: `blank-${i}`, src: undefined, width, height, caption: undefined })) };
+}
+
 export const nav = [
   { href: "/", label: "Home", note: "The society's identity and introduction" },
   { href: "/about", label: "About DSCS", note: "Mission, vision and objectives" },
   { href: "/team", label: "Our Team", note: "Faculty and student leadership" },
   ...(show.initiatives ? [{ href: "/initiatives", label: "Initiatives", note: "Technical activities and programmes" }] : []),
   ...(hasEvents ? [{ href: "/events", label: "Events", note: "Upcoming and previous events" }] : []),
+  ...(hasShowcase ? [{ href: "/showcase", label: "Showcase", note: "Photos from what we have run" }] : []),
   { href: "/resources", label: "Resources", note: "Knowledge and research repository" },
   { href: "/community", label: "Community", note: "Membership and student achievements" },
   { href: "/contact", label: "Contact", note: "Collaborations and enquiries" },

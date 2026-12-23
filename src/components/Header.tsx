@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { hasEvents, nav, show, site } from "@/content/site";
+import { hasEvents, hasShowcase, nav, show, site } from "@/content/site";
 import { Mark } from "./Mark";
 
 // Always four links: planned pages take over from the everyday ones once they are public.
@@ -11,7 +11,7 @@ const primary = [
   "/about",
   show.initiatives ? "/initiatives" : "/community",
   hasEvents ? "/events" : "/team",
-  "/contact",
+  hasShowcase ? "/showcase" : "/contact",
 ];
 
 export function Header() {

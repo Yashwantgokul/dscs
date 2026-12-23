@@ -2,6 +2,7 @@ import { FindTheFlaw } from "@/components/FindTheFlaw";
 import { InitiativeList } from "@/components/InitiativeList";
 import { Intro } from "@/components/Intro";
 import { Pillars } from "@/components/Pillars";
+import { ShowcaseTeaser } from "@/components/ShowcaseTeaser";
 import { Slot } from "@/components/Slot";
 import { Band, Button, Heading } from "@/components/ui";
 import { highlights, show } from "@/content/site";
@@ -67,6 +68,8 @@ export default function Home() {
           }}
         />
       </Band>
+
+      <ShowcaseTeaser />
 
       <Band tone="dark" className="py-24 lg:pt-32 lg:pb-0" zone>
         <Heading>Six pillars hold the society up.</Heading>

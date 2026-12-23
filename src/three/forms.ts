@@ -16,6 +16,8 @@ export type FormName =
   | "signal"
   | "busBroken"
   | "busFixed"
+  | "flag"
+  | "tunnel"
   | "scatter"
   | "dust";
 
@@ -149,6 +151,24 @@ const forms: Record<Exclude<FormName, Printed>, Form> = {
     const x = r * Math.cos(a);
     return [-0.8 + x * Math.cos(lean), r * Math.sin(a), x * Math.sin(lean)];
   },
+  // A pole and a swallow-tailed flag. Ridges.tsx makes the cloth wave.
+  flag(i, s) {
+    const pole = 3;
+    if (i < pole) return [-0.98 + (i - 1) * 0.022, -1.28 + 2.56 * s, i === 1 ? 0.02 : 0];
+    const h = (i - pole) / (RIDGES - pole - 1);
+    const reach = 2.05 - 0.42 * (1 - Math.abs(2 * h - 1));
+    return [-0.94 + reach * s, 1.22 - 1.3 * h, 0.1 * s * Math.sin(s * 5)];
+  },
+  // Circuit lines running past the viewer, stepping sideways as they go.
+  tunnel(i, s) {
+    let lane = i + 0.5;
+    for (let j = 1; j <= 5; j++) {
+      const at = (j - 0.8 * hash(i * 3.1 + j)) / 5;
+      lane += (hash(i + j * 7.7) > 0.5 ? 0.42 : -0.42) * smoothstep(at - 0.012, at + 0.012, s);
+    }
+    const a = (lane / RIDGES) * TAU;
+    return [1.95 * spow(Math.cos(a), 0.55), 1.2 * spow(Math.sin(a), 0.55), -8 + 12.6 * s];
+  },
   // Loose filaments adrift around the pieces, before the print has formed.
   scatter(i, s) {
     const a = i * 2.399963;
@@ -220,6 +240,8 @@ export const FORM_RADIUS: Record<FormName, number> = {
   signal: 0.013,
   busBroken: 0.011,
   busFixed: 0.011,
+  flag: 0.0125,
+  tunnel: 0.0085,
   scatter: 0.0075,
   dust: 0,
 };
