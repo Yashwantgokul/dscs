@@ -152,7 +152,9 @@ export function fingerprint(options: Partial<Options> = {}): Ridge[] {
       ridges.push({ points: smooth([...run, ...trace(x, y, k, rings, side, top)], 2), pad: true });
     });
   }
-  return ridges;
+  // Mirrored across both axes: the print sits on top, its circuit lines run down,
+  // and its open side faces right.
+  return ridges.map((ridge) => ({ ...ridge, points: ridge.points.map(([x, y]): Point => [-x, -y]) }));
 }
 
 export const MARK_VIEWBOX = "-1.1 -1.34 2.2 2.68";
