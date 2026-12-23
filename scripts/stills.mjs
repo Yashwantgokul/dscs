@@ -5,9 +5,6 @@
  *   npm run build && npm start        (in one terminal)
  *   npm run stills                    (in another; then rebuild)
  *
- * The showcase page only exists once it has photos; to photograph it before then,
- * build with NEXT_PUBLIC_PREVIEW=1.
- *
  * Uses the Chrome already on this machine. Set CHROME_PATH or SITE_URL to override.
  */
 import puppeteer from "puppeteer-core";

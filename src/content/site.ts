@@ -57,7 +57,7 @@ export type Showcase = {
   /** Photo file name without its ending, then the caption, e.g. { "01": "Opening session" } */
   captions?: Record<string, string>;
 };
-/** Things DSCS has already run, newest first. An event appears once it has photos. */
+/** Things DSCS has already run, newest first. */
 export const showcase: Showcase[] = [
   {
     slug: "guided-ctf",
@@ -68,15 +68,13 @@ export const showcase: Showcase[] = [
 
 type Photo = { id: string; src: string; width: number; height: number };
 const photosOf = (slug: string) => (photos as Record<string, Photo[]>)[slug] ?? [];
-/** While developing, events without photos show blank frames so the page can be judged. */
-const preview = process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_PREVIEW === "1";
-export const shownEvents = showcase.filter((event) => preview || photosOf(event.slug).length > 0);
-export const hasShowcase = shownEvents.length > 0;
+export const hasShowcase = showcase.length > 0;
 
+/** Until an event has photos, its frames hold fingerprints and the page says photos are coming. */
 export function framesOf(event: Showcase) {
   const real = photosOf(event.slug);
   if (real.length) return { real: true, frames: real.map((photo) => ({ ...photo, caption: event.captions?.[photo.id] })) };
-  const shapes = [[3, 2], [3, 2], [2, 3], [3, 2], [16, 9], [3, 2], [2, 3], [3, 2]];
+  const shapes = [[3, 2], [3, 2], [2, 3], [3, 2], [3, 2], [2, 3]];
   return { real: false, frames: shapes.map(([width, height], i) => ({ id: `blank-${i}`, src: undefined, width, height, caption: undefined })) };
 }
 
@@ -86,7 +84,7 @@ export const nav = [
   { href: "/team", label: "Our Team", note: "Faculty and student leadership" },
   ...(show.initiatives ? [{ href: "/initiatives", label: "Initiatives", note: "Technical activities and programmes" }] : []),
   ...(hasEvents ? [{ href: "/events", label: "Events", note: "Upcoming and previous events" }] : []),
-  ...(hasShowcase ? [{ href: "/showcase", label: "Showcase", note: "Photos from what we have run" }] : []),
+  ...(hasShowcase ? [{ href: "/showcase", label: "Showcase", note: "Events we have run" }] : []),
   { href: "/resources", label: "Resources", note: "Knowledge and research repository" },
   { href: "/community", label: "Community", note: "Membership and student achievements" },
   { href: "/contact", label: "Contact", note: "Collaborations and enquiries" },

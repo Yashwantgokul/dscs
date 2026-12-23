@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PhotoWalk } from "@/components/Showcase";
 import { Band, PageHero } from "@/components/ui";
-import { framesOf, hasShowcase, shownEvents } from "@/content/site";
+import { framesOf, hasShowcase, showcase } from "@/content/site";
 
 export const metadata: Metadata = { title: "Showcase" };
 
 export default function ShowcasePage() {
   if (!hasShowcase) notFound();
-  return shownEvents.map((event, i) => {
+  return showcase.map((event, i) => {
     const { frames, real } = framesOf(event);
     const when = [event.date, event.venue].filter(Boolean).join(", ");
     return (
@@ -20,11 +20,7 @@ export default function ShowcasePage() {
           config={{ form: "flag", tone: "dark", flow: 0.5, ridge: { scale: 1, turn: -0.3, tilt: 0.05 }, scrollTurn: 0.5 }}
         >
           {when && <p className="font-semibold">{when}</p>}
-          {!real && (
-            <p className="muted max-w-[46ch]">
-              Preview, only on this computer. The page goes public once there are photos in photos/{event.slug}.
-            </p>
-          )}
+          {!real && <p className="muted">Photos coming soon.</p>}
         </PageHero>
         <PhotoWalk event={event} frames={frames} />
         {event.facts && event.facts.length > 0 && (

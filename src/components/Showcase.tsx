@@ -7,7 +7,7 @@ import type { SlotConfig } from "@/three/stage";
 import { Print } from "./Print";
 import { Slot } from "./Slot";
 
-/** A place in the walk. Without a photo it is a blank frame, seen only while developing. */
+/** A place in the walk. Without a photo it holds a fingerprint. */
 export type Frame = { id: string; src?: string; width: number; height: number; caption?: string };
 
 const tunnel: SlotConfig = { form: "tunnel", tone: "dark", flow: 1, ridge: { scale: 1 } };
@@ -37,10 +37,7 @@ export function Picture({ frame, index, title, sizes, eager }: { frame: Frame; i
     />
   ) : (
     <span className="grid h-full w-full place-items-center bg-carbon text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.3)]" style={{ aspectRatio: frame.width / frame.height }}>
-      <span className="flex h-[70%] flex-col items-center gap-4">
-        <Print seed={index + 3} className="min-h-0 flex-1 opacity-70" />
-        <span className="text-sm">Photo {index + 1}</span>
-      </span>
+      <Print seed={index + 3} className="h-[68%] opacity-80" />
     </span>
   );
 }
@@ -55,6 +52,7 @@ export function PhotoWalk({ event, frames }: { event: Showcase; frames: Frame[] 
   const viewer = useRef<HTMLDialogElement>(null);
 
   const walking = able && !asGrid;
+  const real = frames.some((frame) => frame.src);
   const walk = frames.slice(0, LONGEST_WALK);
   const grid = walking ? frames.slice(LONGEST_WALK) : frames;
   const n = walk.length;
@@ -176,7 +174,8 @@ export function PhotoWalk({ event, frames }: { event: Showcase; frames: Frame[] 
                 >
                   <button
                     type="button"
-                    className="block h-full w-full overflow-hidden rounded-lg"
+                    disabled={!frame.src}
+                    className="block h-full w-full overflow-hidden rounded-lg disabled:cursor-default"
                     onClick={() => setOpen(i)}
                     onFocus={(e) => e.currentTarget.matches(":focus-visible") && goTo(i)}
                   >
@@ -189,11 +188,9 @@ export function PhotoWalk({ event, frames }: { event: Showcase; frames: Frame[] 
             <div className="absolute inset-x-0 bottom-0 z-[20] flex flex-wrap items-end justify-between gap-x-10 gap-y-2 bg-linear-to-t from-obsidian from-45% to-transparent px-[var(--gutter)] pt-14 pb-6">
               <p className="max-w-[60ch]">
                 {walk[active]?.caption && <span className="block text-lg font-semibold">{walk[active].caption}</span>}
-                <span className="muted">
-                  {active + 1} of {n}
-                </span>
+                <span className="muted">{real ? `${active + 1} of ${n}` : "Photos coming soon"}</span>
               </p>
-              {toggle}
+              {real && toggle}
             </div>
           </div>
         </div>
@@ -209,7 +206,7 @@ export function PhotoWalk({ event, frames }: { event: Showcase; frames: Frame[] 
                 const i = frames.indexOf(frame);
                 return (
                   <li key={frame.id} className="mb-5 break-inside-avoid">
-                    <button type="button" className="block w-full overflow-hidden rounded-lg" onClick={() => setOpen(i)}>
+                    <button type="button" disabled={!frame.src} className="block w-full overflow-hidden rounded-lg disabled:cursor-default" onClick={() => setOpen(i)}>
                       <Picture frame={frame} index={i} title={event.title} sizes="(min-width: 80rem) 33vw, (min-width: 40rem) 50vw, 100vw" />
                     </button>
                     {frame.caption && <p className="muted mt-2">{frame.caption}</p>}
@@ -235,10 +232,8 @@ export function PhotoWalk({ event, frames }: { event: Showcase; frames: Frame[] 
         {open !== null && (
           <>
             <div className="viewer-photo" onClick={(e) => e.target === e.currentTarget && viewer.current?.close()}>
-              {frames[open].src ? (
+              {frames[open].src && (
                 <Image key={frames[open].id} src={frames[open].src} alt={frames[open].caption ?? `Photo ${open + 1} from ${event.title}`} fill sizes="100vw" className="pointer-events-none object-contain" />
-              ) : (
-                <Print seed={open + 3} className="mx-auto h-full" />
               )}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-2 px-[var(--gutter)] py-5">
