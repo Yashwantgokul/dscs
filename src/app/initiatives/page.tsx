@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Slot } from "@/components/Slot";
 import { Band, Button, PageHero } from "@/components/ui";
-import { initiatives } from "@/content/site";
+import { hasEvents, initiatives, show } from "@/content/site";
 
 export const metadata: Metadata = { title: "Initiatives" };
 
 export default function Initiatives() {
+  if (!show.initiatives) notFound();
   return (
     <>
       <PageHero
@@ -39,8 +41,10 @@ export default function Initiatives() {
         </Band>
       ))}
       <Band zone={false} className="flex flex-wrap items-center justify-between gap-8 py-24">
-        <p className="lead">Dates and registration for each programme are published on the events page.</p>
-        <Button href="/events">See events</Button>
+        <p className="lead">
+          {hasEvents ? "Dates and registration for each programme are published on the events page." : "Want to take part in these, or help run one?"}
+        </p>
+        <Button href={hasEvents ? "/events" : "/community"}>{hasEvents ? "See events" : "Join DSCS"}</Button>
       </Band>
     </>
   );

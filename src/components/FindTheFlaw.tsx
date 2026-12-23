@@ -51,7 +51,7 @@ if (!ok) throw new Unauthorized()`,
   },
 ];
 
-/** A one-minute version of Capture The Code: read the system, find the flaw, fix it. */
+/** A one-minute puzzle: read the system, find the flaw, fix it. */
 export function FindTheFlaw() {
   const [selected, setSelected] = useState(0);
   const [checked, setChecked] = useState<number | null>(null);

@@ -3,6 +3,7 @@ import { Hubot_Sans, Mona_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { InlineScript } from "@/components/InlineScript";
 import { Partners } from "@/components/Partners";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { StageCanvas } from "@/components/StageCanvas";
@@ -25,7 +26,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${hubot.variable} ${mona.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: introCheck }} />
+        <InlineScript html={introCheck} />
       </head>
       <body>
         <a href="#main" className="sr-only z-[70] bg-white p-3 text-black focus:not-sr-only focus:fixed focus:top-3 focus:left-3">

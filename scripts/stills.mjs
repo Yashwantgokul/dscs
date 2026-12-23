@@ -12,7 +12,7 @@ import sharp from "sharp";
 
 const site = process.env.SITE_URL ?? "http://localhost:3000";
 const chrome = process.env.CHROME_PATH;
-const pages = ["home", "about", "team", "initiatives", "events", "capture-the-code", "resources", "community", "contact"];
+const pages = ["home", "about", "team", "initiatives", "events", "resources", "community", "contact"];
 const shapes = [
   { suffix: "", width: 1920, height: 1080, scale: 1, size: 1050 },
   { suffix: "-tall", width: 390, height: 844, scale: 3, size: 900 },
@@ -30,7 +30,12 @@ for (const shape of shapes) {
   // Reduced motion gives the resting pose, which is also the live scene's first frame.
   await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
   for (const name of pages) {
-    await page.goto(`${site}/${name === "home" ? "" : name}`, { waitUntil: "load" });
+    const response = await page.goto(`${site}/${name === "home" ? "" : name}`, { waitUntil: "load" });
+    if (response.status() === 404) {
+      // Planned pages stay hidden until they are published. Their existing stills are kept.
+      console.log(`${name}: page is hidden, skipped`);
+      continue;
+    }
     await page.waitForSelector("html.stage-live", { timeout: 30000 });
     await page.addStyleTag({
       content: `html, body { background: transparent !important } * { visibility: hidden !important }

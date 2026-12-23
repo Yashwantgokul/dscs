@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Band, Button, Empty, Heading, PageHero } from "@/components/ui";
-import { events, type SocietyEvent } from "@/content/site";
+import { events, hasEvents, show, type SocietyEvent } from "@/content/site";
 
 export const metadata: Metadata = { title: "Events" };
 // Re-sorts events into upcoming and past without a redeploy.
@@ -38,6 +39,7 @@ function EventRow({ event, past }: { event: SocietyEvent; past?: boolean }) {
 }
 
 export default function Events() {
+  if (!hasEvents) notFound();
   const now = Date.now();
   const sorted = [...events].sort((a, b) => +new Date(a.start) - +new Date(b.start));
   const upcoming = sorted.filter((e) => +new Date(e.start) >= now);
@@ -57,8 +59,8 @@ export default function Events() {
             <ul>{upcoming.map((e) => <EventRow key={e.title + e.start} event={e} />)}</ul>
           ) : (
             <Empty title="Nothing is scheduled yet.">
-              <p className="mb-6">New events are listed here with their date, venue and registration link. Until then, see what we run.</p>
-              <Button href="/initiatives">Browse initiatives</Button>
+              <p className="mb-6">New events are listed here with their date, venue and registration link.</p>
+              <Button href={show.initiatives ? "/initiatives" : "/community"}>{show.initiatives ? "Browse initiatives" : "Join DSCS"}</Button>
             </Empty>
           )}
         </div>

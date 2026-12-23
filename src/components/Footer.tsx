@@ -2,6 +2,9 @@ import Link from "next/link";
 import { nav, site } from "@/content/site";
 import { ReplayIntro } from "./Intro";
 
+const pages = nav.slice(1);
+const half = Math.ceil(pages.length / 2);
+
 export function Footer() {
   return (
     <footer className="on-dark relative z-[3] bg-obsidian px-[var(--gutter)] pt-20 pb-10 text-white">
@@ -16,7 +19,7 @@ export function Footer() {
             {site.campus}
           </p>
         </div>
-        {[nav.slice(1, 5), nav.slice(5)].map((group, i) => (
+        {[pages.slice(0, half), pages.slice(half)].map((group, i) => (
           <ul key={i} className="space-y-3">
             {group.map((item) => (
               <li key={item.href}>

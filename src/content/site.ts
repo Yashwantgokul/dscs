@@ -18,13 +18,37 @@ export const site = {
   social: [] as { label: string; href: string }[],
 };
 
+export type SocietyEvent = {
+  title: string;
+  /** ISO date and time with offset, e.g. "2027-01-20T14:00:00+05:30" */
+  start: string;
+  venue: string;
+  text: string;
+  eligibility: string;
+  registration?: { status: "open" | "closed" | "soon"; href?: string };
+  report?: string;
+};
+/**
+ * While this list is empty the Events page and every link to it stay off the site.
+ * Adding the first event brings them back.
+ */
+export const events: SocietyEvent[] = [];
+export const hasEvents = events.length > 0;
+
+/**
+ * Planned work that is not public yet. While this is false, the page, its links and
+ * every mention of it stay off the site. Set it to true when it is ready to announce.
+ */
+export const show: { initiatives: boolean } = {
+  initiatives: false,
+};
+
 export const nav = [
   { href: "/", label: "Home", note: "The society's identity and introduction" },
   { href: "/about", label: "About DSCS", note: "Mission, vision and objectives" },
   { href: "/team", label: "Our Team", note: "Faculty and student leadership" },
-  { href: "/initiatives", label: "Initiatives", note: "Technical activities and programmes" },
-  { href: "/events", label: "Events", note: "Upcoming and previous events" },
-  { href: "/capture-the-code", label: "Capture The Code", note: "The flagship initiative" },
+  ...(show.initiatives ? [{ href: "/initiatives", label: "Initiatives", note: "Technical activities and programmes" }] : []),
+  ...(hasEvents ? [{ href: "/events", label: "Events", note: "Upcoming and previous events" }] : []),
   { href: "/resources", label: "Resources", note: "Knowledge and research repository" },
   { href: "/community", label: "Community", note: "Membership and student achievements" },
   { href: "/contact", label: "Contact", note: "Collaborations and enquiries" },
@@ -151,7 +175,7 @@ export const committees: { year: string; faculty: Person[]; core: Person[]; memb
     ],
     core: [
       { role: "Programme Representatives", duty: "Carry the voice of each academic programme." },
-      { role: "Technical Convener", duty: "Leads technical workshops, challenges, research and the Capture The Code platform." },
+      { role: "Technical Convener", duty: "Leads technical learning, secure development and research." },
       { role: "Event Management Convener", duty: "Leads scheduling, logistics, permissions and event days." },
       { role: "Outreach Convener", duty: "Leads industry connections, alumni engagement, sponsorships and social media." },
     ],
@@ -161,7 +185,7 @@ export const committees: { year: string; faculty: Person[]; core: Person[]; memb
 export const teams = [
   {
     name: "Technical Team",
-    text: "Runs technical workshops, challenges and research initiatives, and builds the Capture The Code platform.",
+    text: "Leads technical learning, secure development and research.",
   },
   {
     name: "Event Management Team",
@@ -172,18 +196,6 @@ export const teams = [
     text: "Looks after industry connections, alumni engagement, sponsorships and social media.",
   },
 ];
-
-export type SocietyEvent = {
-  title: string;
-  /** ISO date and time with offset, e.g. "2027-01-20T14:00:00+05:30" */
-  start: string;
-  venue: string;
-  text: string;
-  eligibility: string;
-  registration?: { status: "open" | "closed" | "soon"; href?: string };
-  report?: string;
-};
-export const events: SocietyEvent[] = [];
 
 export type Resource = { title: string; author: string; category: string; published: string; href: string };
 export const resources: Resource[] = [];
@@ -216,4 +228,4 @@ export type Partner = {
  */
 export const partners: Partner[] = [];
 /** What the strip says while the list above is empty. */
-export const invitations = ["Sponsor an event", "Speak to our members", "Collaborate on a project"];
+export const invitations = ["Sponsor DSCS", "Speak to our members", "Collaborate on a project"];

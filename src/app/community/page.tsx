@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
-import { Band, Button, Empty, Heading, PageHero } from "@/components/ui";
-import { highlights } from "@/content/site";
+import { Band, Button, Heading, PageHero } from "@/components/ui";
+import { highlights, show } from "@/content/site";
 
 export const metadata: Metadata = { title: "Community" };
 
 const faq = [
   ["Who can join?", "Eligibility is set by the society's faculty coordinators. The confirmed criteria will be published here before applications open."],
-  ["Do I need security experience?", "The society's programmes run across academic years, and starting from the basics is part of the design."],
-  ["What will I do as a member?", "Take part in workshops, code reviews, Blue Team Day and open-source work, and help run them as you gain experience."],
+  ["Do I need security experience?", "DSCS is meant for students across academic years, and starting from the basics is part of the design."],
+  [
+    "What will I do as a member?",
+    show.initiatives
+      ? "Take part in workshops, code reviews, Blue Team Day and open-source work, and help run them as you gain experience."
+      : "Learn security by practising it, work with other members, and help run the society as you gain experience.",
+  ],
   ["What is expected of me?", "Ethical practice. Techniques learned here are only ever used on systems you have permission to test."],
 ];
 
@@ -50,23 +55,19 @@ export default function Community() {
             Seniors help juniors choose a direction, review their work and get through the parts that are hard to learn alone.
           </p>
         </div>
-        <div>
-          <Heading>Student showcase</Heading>
-          <div className="mt-8">
-            {highlights.length ? (
-              <ul className="space-y-6">
-                {highlights.map((h) => (
-                  <li key={h.title}>
-                    <h3 className="text-xl font-semibold">{h.title}</h3>
-                    <p className="muted">{h.text}</p>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <Empty title="The first entries are still being verified.">Projects, research and achievements appear here once confirmed.</Empty>
-            )}
+        {highlights.length > 0 && (
+          <div>
+            <Heading>Student showcase</Heading>
+            <ul className="mt-8 space-y-6">
+              {highlights.map((h) => (
+                <li key={h.title}>
+                  <h3 className="text-xl font-semibold">{h.title}</h3>
+                  <p className="muted">{h.text}</p>
+                </li>
+              ))}
+            </ul>
           </div>
-        </div>
+        )}
       </Band>
     </>
   );

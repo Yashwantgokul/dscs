@@ -14,7 +14,9 @@ npm run build && npm start
 
 Text for initiatives, pillars, people, events, resources and contact details is in
 `src/content/site.ts`. Empty lists show a plain "nothing yet" message, so leave them
-empty until there is something real to publish. The contact form stays disabled until
+empty until there is something real to publish. The Events page and every link to it stay hidden
+until `events` has its first entry. Initiatives are planned, so that page is
+hidden too: set `initiatives` to `true` in `show` to publish it. The contact form stays disabled until
 `site.email` is set.
 
 Sponsors and companies go in `partners` in the same file, with logos in `public/partners`

@@ -3,10 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { nav, site } from "@/content/site";
+import { hasEvents, nav, show, site } from "@/content/site";
 import { Mark } from "./Mark";
 
-const primary = ["/about", "/initiatives", "/events", "/capture-the-code"];
+// Always four links: planned pages take over from the everyday ones once they are public.
+const primary = [
+  "/about",
+  show.initiatives ? "/initiatives" : "/community",
+  hasEvents ? "/events" : "/team",
+  "/contact",
+];
 
 export function Header() {
   const path = usePathname();

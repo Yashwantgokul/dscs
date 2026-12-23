@@ -3,8 +3,8 @@ import { InitiativeList } from "@/components/InitiativeList";
 import { Intro } from "@/components/Intro";
 import { Pillars } from "@/components/Pillars";
 import { Slot } from "@/components/Slot";
-import { Band, Button, Empty, Heading } from "@/components/ui";
-import { highlights } from "@/content/site";
+import { Band, Button, Heading } from "@/components/ui";
+import { highlights, show } from "@/content/site";
 
 export default function Home() {
   return (
@@ -23,8 +23,8 @@ export default function Home() {
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-4">
             <Button href="/about">Discover DSCS</Button>
-            <Button href="/initiatives" quiet>
-              Explore our initiatives
+            <Button href={show.initiatives ? "/initiatives" : "/team"} quiet>
+              {show.initiatives ? "Explore our initiatives" : "Meet the team"}
             </Button>
           </div>
         </div>
@@ -68,6 +68,11 @@ export default function Home() {
         />
       </Band>
 
+      <Band tone="dark" className="py-24 lg:pt-32 lg:pb-0" zone>
+        <Heading>Six pillars hold the society up.</Heading>
+        <Pillars />
+      </Band>
+
       <Band tone="studio" className="grid min-h-svh items-center gap-x-10 py-24 lg:grid-cols-[1fr_1fr]">
         <div className="order-2 lg:order-1">
           <Heading>Every individual has a unique identity. DSCS gives it a collective purpose.</Heading>
@@ -91,53 +96,38 @@ export default function Home() {
         />
       </Band>
 
-      <Band tone="dark" className="py-24 lg:pt-32 lg:pb-0" zone>
-        <Heading>Six pillars hold the society up.</Heading>
-        <Pillars />
-      </Band>
-
-      <Band className="py-24">
-        <Heading className="mb-6 max-w-[16ch]">What we do together.</Heading>
-        <InitiativeList />
-        <div className="mt-10">
-          <Button href="/initiatives">See all initiatives</Button>
-        </div>
-      </Band>
+      {show.initiatives && (
+        <Band className="py-24">
+          <Heading className="mb-6 max-w-[16ch]">What we do together.</Heading>
+          <InitiativeList />
+          <div className="mt-10">
+            <Button href="/initiatives">See all initiatives</Button>
+          </div>
+        </Band>
+      )}
 
       <Band tone="dark" className="py-24">
         <Heading className="uppercase">Find the flaw. Fix the system.</Heading>
         <p className="lead mt-6 mb-10">
-          Most hackathons ask you to build something new. Capture The Code hands you something broken. One of these four layers is
-          leaking data. Read the code, then patch it.
+          One of these four layers is leaking data. Read the code, then patch it.
         </p>
         <FindTheFlaw />
-        <div className="mt-10">
-          <Button href="/capture-the-code" quiet>
-            How Capture The Code works
-          </Button>
-        </div>
       </Band>
 
-      <Band zone={false} className="py-28">
-        <Heading>Work by our members.</Heading>
-        <div className="mt-10">
-          {highlights.length ? (
-            <ul className="grid gap-10 md:grid-cols-3">
-              {highlights.slice(0, 3).map((item) => (
-                <li key={item.title}>
-                  <h3 className="text-xl font-semibold">{item.title}</h3>
-                  <p className="muted">{item.kind}</p>
-                  <p className="mt-3">{item.text}</p>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Empty title="The first entries are still being verified.">
-              Student projects, competition results, research and workshops appear here once the committee has confirmed them.
-            </Empty>
-          )}
-        </div>
-      </Band>
+      {highlights.length > 0 && (
+        <Band zone={false} className="py-28">
+          <Heading>Work by our members.</Heading>
+          <ul className="mt-10 grid gap-10 md:grid-cols-3">
+            {highlights.slice(0, 3).map((item) => (
+              <li key={item.title}>
+                <h3 className="text-xl font-semibold">{item.title}</h3>
+                <p className="muted">{item.kind}</p>
+                <p className="mt-3">{item.text}</p>
+              </li>
+            ))}
+          </ul>
+        </Band>
+      )}
 
       <Band tone="studio" className="grid min-h-svh items-center gap-x-10 py-24 lg:grid-cols-[1.25fr_1fr]">
         <div className="order-2 lg:order-1">

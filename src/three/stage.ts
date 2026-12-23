@@ -25,7 +25,7 @@ export type SlotConfig = {
   opening?: boolean;
   /** Draw the member constellation (team page). */
   constellation?: boolean;
-  /** Show the application layers of the Capture The Code model. */
+  /** Show the application layers of the "Find the flaw" model. */
   plates?: boolean;
 };
 
@@ -43,7 +43,7 @@ export type SlotEntry = {
 export const stage = {
   slots: new Set<SlotEntry>(),
   pointer: { x: 0, y: 0, seen: false, last: 0 },
-  /** Plate index highlighted in the Capture The Code model, or -1. */
+  /** Plate index highlighted in the "Find the flaw" model, or -1. */
   plate: -1,
   reaction: { pose: null as Pose | null, until: 0 },
   /** Nothing is drawn until this is set; the opening uses it to hold the first frame. */
