@@ -2,7 +2,7 @@
 
 import { Environment, Lightformer } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { Director } from "./Director";
 import { live } from "./live";
@@ -11,18 +11,30 @@ import { Ridges } from "./Ridges";
 import { Sentinel } from "./Sentinel";
 import { stage } from "./stage";
 
-/** Renders by hand so the GPU rests whenever no 3D is on screen. */
+/**
+ * Renders by hand so the GPU rests whenever no 3D is on screen. Shaders are
+ * compiled in the background first; the page stays responsive and shows the
+ * still images meanwhile.
+ */
 function Renderer() {
+  const compiling = useRef(false);
   useFrame(({ gl, scene, camera }) => {
-    if (live.anything) {
-      gl.render(scene, camera);
-      gl.domElement.style.visibility = "visible";
-      if (!stage.ready) {
-        stage.ready = true;
-        window.dispatchEvent(new Event("stage:ready"));
+    if (!stage.ready) {
+      if (!compiling.current) {
+        compiling.current = true;
+        const done = () => {
+          stage.ready = true;
+          window.dispatchEvent(new Event("stage:ready"));
+        };
+        gl.compileAsync(scene, camera).then(done, done);
       }
-    } else {
-      gl.domElement.style.visibility = "hidden";
+      return;
+    }
+    gl.domElement.style.visibility = live.anything ? "visible" : "hidden";
+    if (live.anything) gl.render(scene, camera);
+    if (!stage.live && stage.revealed) {
+      stage.live = true;
+      document.documentElement.classList.add("stage-live");
     }
   }, 1);
   return null;
@@ -70,8 +82,8 @@ export default function Scene() {
 
   return (
     <Canvas
-      className="!fixed inset-0"
-      style={{ position: "fixed", inset: 0, zIndex: 1, pointerEvents: "none" }}
+      className="stage-canvas"
+      style={{ position: "fixed", inset: 0, pointerEvents: "none" }}
       camera={{ position: [0, 0, 12], fov: 24, near: 1, far: 40 }}
       dpr={[1.25, 1.75]}
       shadows={{ type: THREE.PCFShadowMap }}

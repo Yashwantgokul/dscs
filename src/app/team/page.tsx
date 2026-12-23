@@ -9,6 +9,7 @@ export default function Team() {
   return (
     <>
       <PageHero
+        poster="team"
         title="The people behind DSCS."
         lead="Faculty who guide the society and students who run it."
         config={{ form: "helix", tone: "light", ridge: { scale: 1, tilt: 0.12, spin: 0.35 } }}

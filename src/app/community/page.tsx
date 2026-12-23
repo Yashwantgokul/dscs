@@ -15,13 +15,14 @@ export default function Community() {
   return (
     <>
       <PageHero
+        poster="community"
         title="Find your people."
         lead="Students, faculty, researchers and industry professionals who care about the same problems."
         config={{
           form: "fingerprint",
           tone: "light",
           ridge: { scale: 1.15, z: -1.5 },
-          sentinel: { scale: 0.92, turn: -0.2, pose: "wave" },
+          sentinel: { scale: 0.82, y: -0.03, turn: -0.2, pose: "wave" },
         }}
       />
       <Band zone={false} className="grid gap-12 py-28 lg:grid-cols-[1fr_1.4fr]">

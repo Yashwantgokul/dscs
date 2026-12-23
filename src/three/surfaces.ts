@@ -21,24 +21,49 @@ export function superellipsoid(a: number, b: number, c: number, n: number, chin 
   };
 }
 
+/** Smooth noise that wraps in x every `wrap` cells, so it closes around a body. */
+export function noise(x: number, y: number, wrap: number, seed = 0) {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const at = (i: number, j: number) => {
+    const n = Math.sin((((i % wrap) + wrap) % wrap) * 127.1 + j * 311.7 + seed * 74.7) * 43758.5453;
+    return n - Math.floor(n);
+  };
+  const ease = (t: number) => t * t * (3 - 2 * t);
+  const fx = ease(x - xi);
+  const fy = ease(y - yi);
+  const low = at(xi, yi) + (at(xi + 1, yi) - at(xi, yi)) * fx;
+  const high = at(xi, yi + 1) + (at(xi + 1, yi + 1) - at(xi, yi + 1)) * fx;
+  return (low + (high - low) * fy) * 2 - 1;
+}
+
+const STEPS = 2048;
+
 /**
  * Sweep a squarish cross-section up a profile.
  * Profile points are [radius, height, depth ratio, forward offset].
+ * `relief` pushes the surface in or out, for cloth folds.
  */
-export function loft(profile: [number, number, number, number][], n = 2.4): Surface {
+export function loft(profile: [number, number, number, number][], n = 2.4, relief?: (u: number, v: number) => number): Surface {
   const shape = new THREE.CatmullRomCurve3(profile.map(([r, y, d]) => new THREE.Vector3(r, y, d)), false, "centripetal");
   const shift = new THREE.CatmullRomCurve3(profile.map(([r, y, , o]) => new THREE.Vector3(r, y, o)), false, "centripetal");
+  // Splines are slow to evaluate and every vertex needs several samples, so tabulate.
+  const table = new Float32Array((STEPS + 1) * 4);
   const p = new THREE.Vector3();
-  const q = new THREE.Vector3();
+  for (let i = 0; i <= STEPS; i++) {
+    shape.getPoint(i / STEPS, p);
+    table.set([p.x, p.y, p.z, shift.getPoint(i / STEPS).z], i * 4);
+  }
   return (u, v, out) => {
-    const t = Math.min(1, Math.max(0, v));
-    shape.getPoint(t, p);
-    shift.getPoint(t, q);
+    const t = Math.min(1, Math.max(0, v)) * STEPS;
+    const i = Math.min(STEPS - 1, Math.floor(t));
+    const f = t - i;
+    const read = (k: number) => table[i * 4 + k] * (1 - f) + table[i * 4 + 4 + k] * f;
     const c = Math.cos(u * TAU);
     const s = Math.sin(u * TAU);
     const k = (Math.abs(c) ** n + Math.abs(s) ** n) ** (-1 / n);
-    const r = Math.max(0, p.x);
-    return out.set(c * k * r, p.y, s * k * r * p.z + q.z);
+    const r = Math.max(0, read(0) + (relief ? relief(u, v) : 0));
+    return out.set(c * k * r, read(1), s * k * r * read(2) + read(3));
   };
 }
 
@@ -87,15 +112,22 @@ export const skin = (surface: Surface, nu = 72, nv = 56) =>
     normalAt(surface, s, t, n);
   });
 
-export type Patch = { v: number; ru: number; rv: number; corner: number };
+export type Patch = {
+  v: number;
+  ru: number;
+  rv: number;
+  corner: number;
+  /** Narrow the top by this fraction. */
+  taper?: number;
+};
 
 /** Map a square grid cell to a rounded-rectangle patch on the surface. */
-function patchUV({ v, ru, rv, corner }: Patch, a: number, b: number): [number, number, number] {
+function patchUV({ v, ru, rv, corner, taper = 0 }: Patch, a: number, b: number): [number, number, number] {
   // a, b in -1..1; the longer of the two is the ring we are on.
   const ring = Math.max(Math.abs(a), Math.abs(b));
   if (ring < 1e-6) return [FRONT, v, 0];
   const l = (Math.abs(a / ring) ** corner + Math.abs(b / ring) ** corner) ** (-1 / corner);
-  return [FRONT + a * l * ru, v + b * l * rv, ring];
+  return [FRONT + a * l * ru * (1 - taper * (b * l * 0.5 + 0.5)), v + b * l * rv, ring];
 }
 
 /** A panel that follows the surface and tucks under it at the rim. */

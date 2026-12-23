@@ -15,7 +15,8 @@ export type FormName =
   | "orbit"
   | "signal"
   | "busBroken"
-  | "busFixed";
+  | "busFixed"
+  | "scatter";
 
 const print = fingerprint();
 export const RIDGES = print.length;
@@ -144,6 +145,20 @@ const forms: Record<Exclude<FormName, "fingerprint">, Form> = {
     const x = r * Math.cos(a);
     return [-0.8 + x * Math.cos(lean), r * Math.sin(a), x * Math.sin(lean)];
   },
+  // Loose filaments adrift around the pieces, before the print has formed.
+  scatter(i, s) {
+    const a = i * 2.399963;
+    const y = 1 - (2 * (i + 0.5)) / RIDGES;
+    const flat = Math.sqrt(1 - y * y);
+    const r = 1.05 + 0.75 * hash(i);
+    const length = (s - 0.5) * (0.16 + 0.34 * hash(i + 5));
+    const lean = hash(i + 11) * TAU;
+    return [
+      r * 1.35 * flat * Math.cos(a) + length * Math.cos(lean),
+      r * 0.8 * y + length * Math.sin(lean),
+      r * 0.7 * flat * Math.sin(a) + length * 0.6 * Math.sin(lean * 2),
+    ];
+  },
   // The request path through an application, intact.
   busFixed: bus,
   // The same path with a flaw at the API layer: lines fray and data escapes.
@@ -201,4 +216,5 @@ export const FORM_RADIUS: Record<FormName, number> = {
   signal: 0.013,
   busBroken: 0.011,
   busFixed: 0.011,
+  scatter: 0.0075,
 };

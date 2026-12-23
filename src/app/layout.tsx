@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#ffffff" };
 
 // Runs before first paint so returning visitors never see the intro flash.
-const introCheck = `try{if(localStorage.getItem("dscs-intro-seen")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-skip")}catch(e){}`;
+const introCheck = `try{if(localStorage.getItem("dscs-opening-seen")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-skip")}catch(e){}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

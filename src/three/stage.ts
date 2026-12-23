@@ -21,6 +21,8 @@ export type SlotConfig = {
   sentinel?: { scale?: number; x?: number; y?: number; turn?: number; pose?: Pose };
   /** Light travelling along the ridges, 0 to 1. */
   flow?: number;
+  /** This scene is framed by the opening film and outranks the page beneath it. */
+  opening?: boolean;
   /** Show the application layers of the Capture The Code model. */
   plates?: boolean;
 };
@@ -42,11 +44,11 @@ export const stage = {
   /** Plate index highlighted in the Capture The Code model, or -1. */
   plate: -1,
   reaction: { pose: null as Pose | null, until: 0 },
-  /** The intro holds these until the fingerprint has been drawn. */
+  /** Nothing is drawn until this is set; the opening uses it to hold the first frame. */
   revealed: false,
-  /** Set when the SVG intro has already drawn the print, so the 3D one appears whole. */
-  predrawn: false,
   ready: false,
+  /** The canvas has taken over from the still images. */
+  live: false,
   reduced: false,
 };
 

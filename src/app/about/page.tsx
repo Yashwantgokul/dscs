@@ -16,6 +16,7 @@ export default function About() {
   return (
     <>
       <PageHero
+        poster="about"
         title="Cybersecurity, practised."
         lead="DSCS was set up so that students at VIT Chennai have somewhere to do security, not only study it."
         config={{
@@ -23,7 +24,7 @@ export default function About() {
           tone: "light",
           ridge: { scale: 1.15, z: -1.5 },
           scrollTurn: 0.4,
-          sentinel: { scale: 0.92, turn: -0.35, pose: "present" },
+          sentinel: { scale: 0.82, y: -0.03, turn: -0.35, pose: "present" },
         }}
       />
       <Band tone="dark" zone={false} className="grid gap-16 py-28 lg:grid-cols-2">

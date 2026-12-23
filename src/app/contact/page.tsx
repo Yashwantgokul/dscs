@@ -9,6 +9,7 @@ export default function Contact() {
   return (
     <>
       <PageHero
+        poster="contact"
         title="Work with us."
         lead="Collaborations, talks, sponsorship and questions from students. Tell us which, and it reaches the right team."
         config={{ form: "signal", tone: "light", flow: 0.6, ridge: { scale: 0.95 }, scrollTurn: 0.6 }}

@@ -21,7 +21,7 @@ export function Band({
   zone?: boolean;
 }) {
   return (
-    <section id={id} data-zone={zone ? "" : undefined} className={`relative ${tone === "dark" ? "on-dark" : "on-light"}`}>
+    <section id={id} data-zone={zone ? "" : undefined} className={`relative overflow-x-clip ${tone === "dark" ? "on-dark" : "on-light"}`}>
       <div aria-hidden className={`absolute inset-0 z-0 ${tone === "dark" ? "bg-obsidian" : tone === "studio" ? "studio" : "bg-white"}`} />
       <div className={`relative z-[2] mx-auto max-w-[1680px] px-[var(--gutter)] ${className}`}>{children}</div>
     </section>
@@ -37,7 +37,7 @@ export function Button({ href, children, quiet = false }: { href: string; childr
 }
 
 /** Opening of every inner page: a statement on the left, its form on the right. */
-export function PageHero({ title, lead, config, children }: { title: string; lead: string; config: SlotConfig; children?: ReactNode }) {
+export function PageHero({ title, lead, config, poster, children }: { title: string; lead: string; config: SlotConfig; poster?: string; children?: ReactNode }) {
   return (
     <Band tone={config.tone === "dark" ? "dark" : "studio"} className="grid min-h-[88svh] items-center gap-x-10 pt-24 pb-16 lg:grid-cols-[1.15fr_1fr]">
       <div className="order-2 min-w-0 lg:order-1">
@@ -45,7 +45,7 @@ export function PageHero({ title, lead, config, children }: { title: string; lea
         <p className="lead mt-8">{lead}</p>
         {children && <div className="mt-10">{children}</div>}
       </div>
-      <Slot config={config} className="order-1 h-[44svh] lg:order-2 lg:h-[76svh]" />
+      <Slot config={config} poster={poster} className="order-1 h-[44svh] lg:order-2 lg:h-[76svh]" />
     </Band>
   );
 }

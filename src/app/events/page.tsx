@@ -45,6 +45,7 @@ export default function Events() {
   return (
     <>
       <PageHero
+        poster="events"
         title="What's on."
         lead="Workshops, clinics, talks and competitions, with everything you need to turn up."
         config={{ form: "orbit", tone: "light", ridge: { scale: 1.04, tilt: 0.35, spin: 0.15 }, scrollTurn: 0.4 }}

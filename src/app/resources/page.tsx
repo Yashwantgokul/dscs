@@ -8,6 +8,7 @@ export default function Resources() {
   return (
     <>
       <PageHero
+        poster="resources"
         title="What we know, written down."
         lead="Write-ups, guides and research from members, kept so the next batch doesn't start from zero."
         config={{

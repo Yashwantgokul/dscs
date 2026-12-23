@@ -1,104 +1,112 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Mark } from "./Mark";
-import { stage } from "@/three/stage";
+import { Slot } from "./Slot";
+import { endOpening, opening, startOpening, type Beat } from "@/three/opening";
+import { stage, type SlotConfig } from "@/three/stage";
 
-const KEY = "dscs-intro-seen";
+// Also read by the inline script in layout.tsx.
+const KEY = "dscs-opening-seen";
+const IRIS_MS = 1150;
+const scene: SlotConfig = { form: "scatter", tone: "dark", flow: 0.7, opening: true };
 
 /**
- * The opening. The print draws itself from the bottom up, then travels to where
- * the chrome one is waiting behind Sentinel, and the two are swapped in place.
+ * The opening. Sentinel comes apart from a single point, reassembles, wakes up,
+ * and the black falls away to the page. This component holds the words and the
+ * backdrop; the film itself is timed in three/opening.ts.
  */
 export function Intro() {
   const [gone, setGone] = useState(stage.revealed);
-  const root = useRef<HTMLDivElement>(null);
-  const mark = useRef<HTMLDivElement>(null);
+  const [beat, setBeat] = useState<Beat>("point");
+  const finish = useRef(() => {});
 
   useEffect(() => {
     if (stage.revealed) return;
     const html = document.documentElement;
-    const finish = () => {
+    let ended = false;
+    let closing: ReturnType<typeof setTimeout>;
+
+    const end = () => {
+      if (ended) return;
+      ended = true;
       stage.revealed = true;
-      setGone(true);
-      html.classList.add("intro-done");
+      endOpening();
+      html.classList.remove("intro-on");
       try {
         localStorage.setItem(KEY, "1");
       } catch {}
+      setGone(true);
     };
-    if (html.classList.contains("intro-skip")) {
-      finish();
+    finish.current = end;
+
+    if (html.classList.contains("intro-skip") || html.classList.contains("no-webgl")) {
+      end();
       return;
     }
+    html.classList.add("intro-on");
 
-    const began = performance.now();
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout>;
-
-    const leave = () => {
-      if (cancelled) return;
-      const from = mark.current?.getBoundingClientRect();
-      const to = document.querySelector("[data-hero-slot]")?.getBoundingClientRect();
-      if (!from || !to || !root.current) return finish();
-      // Matches the hero's ridge placement: scale 1.18 at z -1.6 from a camera at 12.
-      const half = Math.min(to.width * 1.03, to.height) / 2;
-      const depth = 12 / 13.6;
-      const height = ((half / 1.32) * 1.18 * 2.68) * depth;
-      const dx = to.left + to.width / 2 - (from.left + from.width / 2);
-      const dy = to.top + to.height / 2 - (from.top + from.height / 2);
-      const options = { duration: 950, easing: "cubic-bezier(.7,0,.2,1)", fill: "forwards" as const };
-      const travel = mark.current!.animate(
-        [{ transform: "none", color: "#050505" }, { transform: `translate(${dx}px, ${dy}px) scale(${height / from.height})`, color: "#8a8a8a" }],
-        options,
-      );
-      travel.onfinish = () => {
-        if (cancelled) return;
-        stage.predrawn = true;
-        stage.revealed = true;
-        html.classList.add("intro-done");
-        root.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: "forwards" }).finished.then(finish, finish);
-      };
+    const play = () => {
+      if (ended) return;
+      if (html.classList.contains("no-webgl")) return end();
+      stage.revealed = true;
+      startOpening();
     };
-    const ready = () => {
-      timer = setTimeout(leave, Math.max(0, 2000 - (performance.now() - began)));
+    const onBeat = (e: Event) => {
+      const next = (e as CustomEvent<Beat>).detail;
+      setBeat(next);
+      if (next === "open") {
+        // Let Sentinel leave for the page while the backdrop is still opening.
+        opening.playing = false;
+        closing = setTimeout(end, IRIS_MS);
+      }
     };
-    if (stage.ready) ready();
-    else window.addEventListener("stage:ready", ready, { once: true });
+    window.addEventListener("opening:beat", onBeat);
+    if (stage.ready) play();
+    else window.addEventListener("stage:ready", play, { once: true });
     // Never hold the page hostage to a slow GPU or a failed download.
-    const giveUp = setTimeout(() => !stage.revealed && finish(), 9000);
+    const giveUp = setTimeout(end, 16000);
 
-    const skip = () => finish();
-    window.addEventListener("keydown", skip, { once: true });
-    window.addEventListener("wheel", skip, { once: true, passive: true });
-    window.addEventListener("touchmove", skip, { once: true, passive: true });
+    const gestures = ["keydown", "wheel", "touchmove"] as const;
+    gestures.forEach((name) => window.addEventListener(name, end, { once: true, passive: true }));
     return () => {
-      cancelled = true;
-      clearTimeout(timer);
+      clearTimeout(closing);
       clearTimeout(giveUp);
-      window.removeEventListener("stage:ready", ready);
-      window.removeEventListener("keydown", skip);
-      window.removeEventListener("wheel", skip);
-      window.removeEventListener("touchmove", skip);
+      window.removeEventListener("opening:beat", onBeat);
+      window.removeEventListener("stage:ready", play);
+      gestures.forEach((name) => window.removeEventListener(name, end));
+      html.classList.remove("intro-on");
     };
-  }, [gone]);
+  }, []);
 
   if (gone) return null;
   return (
-    <div ref={root} data-intro className="intro fixed inset-0 z-[60] grid place-items-center bg-[#f1f1f1]">
-      <div ref={mark} className="intro-mark h-[min(52vh,72vw)]">
-        <Mark variant="full" className="h-full" />
+    <div data-intro data-beat={beat} className="intro">
+      <div className="intro-back" aria-hidden>
+        <div className="intro-point" />
+        <p className="intro-title display">
+          <span>Every</span>
+          <span>identity</span>
+          <span>has a</span>
+          <span>purpose.</span>
+        </p>
+        {beat !== "open" && (
+          <div data-zone className="absolute inset-0">
+            <Slot config={scene} className="intro-slot" />
+          </div>
+        )}
       </div>
-      <button
-        type="button"
-        onClick={() => {
-          stage.revealed = true;
-          document.documentElement.classList.add("intro-done");
-          setGone(true);
-        }}
-        className="absolute right-[var(--gutter)] bottom-8 text-sm underline-offset-4 hover:underline"
-      >
-        Skip intro
-      </button>
+      <div className="intro-front">
+        <p aria-hidden className="intro-name text-sm">
+          Department Society of Cyber Security
+        </p>
+        <button
+          type="button"
+          onClick={() => finish.current()}
+          className="pointer-events-auto absolute right-[var(--gutter)] bottom-8 text-sm underline-offset-4 hover:underline"
+        >
+          Skip
+        </button>
+      </div>
     </div>
   );
 }

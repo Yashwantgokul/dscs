@@ -12,8 +12,8 @@ export function InitiativeList() {
     () => ({
       form: initiatives[active].form,
       tone: "light",
-      ridge: { scale: 0.33, x: -0.64, y: 0.42, z: 0.9, tilt: 0.3, spin: 0.5 },
-      sentinel: { scale: 0.92, x: 0.2, turn: -0.22, pose: "hold" },
+      ridge: { scale: 0.33, x: -0.56, y: 0.36, z: 0.9, tilt: 0.3, spin: 0.5 },
+      sentinel: { scale: 0.82, x: 0.2, y: -0.03, turn: -0.22, pose: "hold" },
     }),
     [active],
   );

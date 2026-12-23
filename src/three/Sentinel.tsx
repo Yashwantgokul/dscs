@@ -4,7 +4,11 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { fingerprint, resample } from "@/lib/mark";
+import { HoodieBody, SleeveLower, SleeveUpper, useHoodie, type HoodieKit } from "./Hoodie";
+import { hoodGrip, reach, shapeHood } from "./hood";
 import { live } from "./live";
+import { ASSEMBLE, inOut, opening, outExpo, span } from "./opening";
+import { hash } from "./forms";
 import { damp, stage, type Pose } from "./stage";
 import { loft, panel, rim, skin, superellipsoid, type Patch } from "./surfaces";
 
@@ -71,7 +75,7 @@ const EMBLEM: Patch = { v: 0.6, ru: 0.066, rv: 0.116, corner: 40 };
 
 /* ---------- Emblem and face ---------- */
 
-function emblemTexture() {
+function emblemTexture(ink: string) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 512;
   const g = canvas.getContext("2d")!;
@@ -79,7 +83,7 @@ function emblemTexture() {
   g.scale(182, -182);
   g.lineCap = "round";
   g.lineJoin = "round";
-  g.strokeStyle = g.fillStyle = "#0a0a0a";
+  g.strokeStyle = g.fillStyle = ink;
   g.lineWidth = 0.062;
   for (const ridge of fingerprint({ rings: 7, inner: 0.09, spacing: 0.118 })) {
     const pts = resample(ridge.points, 50);
@@ -196,6 +200,9 @@ const POSES: Record<Pose, { near: Arm; far: Arm; nod: number; lean: number; tilt
 
 type Kit = ReturnType<typeof useKit>;
 
+/** Covered by the hoodie: only drawn while the opening film shows Sentinel undressed. */
+const under = { under: true };
+
 function useKit() {
   return useMemo(() => {
     const ceramic = new THREE.MeshPhysicalMaterial({
@@ -217,7 +224,7 @@ function useKit() {
     const silver = new THREE.MeshStandardMaterial({ color: "#b4b4b4", metalness: 1, roughness: 0.24 });
     const joint = new THREE.MeshStandardMaterial({ color: "#3a3a3a", metalness: 0.9, roughness: 0.42 });
     const emblem = new THREE.MeshPhysicalMaterial({
-      map: emblemTexture(),
+      map: emblemTexture("#0a0a0a"),
       transparent: true,
       roughness: 0.3,
       metalness: 0.4,
@@ -263,18 +270,20 @@ function Finger({ kit, x, y = -0.072, z = 0, spread = 0, curl = 0.25, size = 1 }
   );
 }
 
-function ArmRig({ kit, side, shoulder, elbow }: { kit: Kit; side: 1 | -1; shoulder: RefObject<THREE.Group | null>; elbow: RefObject<THREE.Group | null> }) {
+function ArmRig({ kit, wear, side, shoulder, elbow }: { kit: Kit; wear: HoodieKit; side: 1 | -1; shoulder: RefObject<THREE.Group | null>; elbow: RefObject<THREE.Group | null> }) {
   return (
     <group position={[side * 0.6, 0.3, 0]}>
-      <mesh geometry={kit.sphere} material={kit.joint} position={[-side * 0.09, 0, 0]} scale={0.115} />
+      <mesh geometry={kit.sphere} material={kit.joint} position={[-side * 0.09, 0, 0]} scale={0.115} userData={under} />
       <group ref={shoulder}>
-        <mesh geometry={kit.shoulder} material={kit.ceramic} castShadow receiveShadow />
-        <mesh geometry={kit.ring} material={kit.silver} position={[0, -0.158, 0]} rotation={[Math.PI / 2, 0, 0]} scale={0.074} />
-        <mesh geometry={kit.upperArm} material={kit.ceramic} position={[0, -0.12, 0]} castShadow receiveShadow />
+        <SleeveUpper kit={wear} />
+        <mesh geometry={kit.shoulder} material={kit.ceramic} userData={under} castShadow receiveShadow />
+        <mesh geometry={kit.ring} material={kit.silver} position={[0, -0.158, 0]} rotation={[Math.PI / 2, 0, 0]} scale={0.074} userData={under} />
+        <mesh geometry={kit.upperArm} material={kit.ceramic} position={[0, -0.12, 0]} userData={under} castShadow receiveShadow />
         <group ref={elbow} position={[0, -0.56, 0]}>
-          <mesh geometry={kit.sphere} material={kit.joint} scale={0.071} castShadow />
-          <mesh geometry={kit.disc} material={kit.silver} rotation={[0, 0, Math.PI / 2]} scale={[0.05, 0.15, 0.05]} />
-          <mesh geometry={kit.forearm} material={kit.ceramic} position={[0, -0.02, 0]} castShadow receiveShadow />
+          <SleeveLower kit={wear} />
+          <mesh geometry={kit.sphere} material={kit.joint} scale={0.071} userData={under} castShadow />
+          <mesh geometry={kit.disc} material={kit.silver} rotation={[0, 0, Math.PI / 2]} scale={[0.05, 0.15, 0.05]} userData={under} />
+          <mesh geometry={kit.forearm} material={kit.ceramic} position={[0, -0.02, 0]} userData={under} castShadow receiveShadow />
           <mesh geometry={kit.ring} material={kit.silver} position={[0, -0.482, 0]} rotation={[Math.PI / 2, 0, 0]} scale={0.062} />
           <mesh geometry={kit.sphere} material={kit.joint} position={[0, -0.52, 0]} scale={0.046} />
           <group position={[0, -0.62, 0]} rotation={[0, -side * 0.9, 0]} scale={1.25}>
@@ -292,10 +301,94 @@ function ArmRig({ kit, side, shoulder, elbow }: { kit: Kit; side: 1 | -1; should
   );
 }
 
+/* ---------- Taking apart, putting together ---------- */
+
+type Part = {
+  mesh: THREE.Object3D;
+  position: THREE.Vector3;
+  quaternion: THREE.Quaternion;
+  scale: THREE.Vector3;
+  /** Offsets in the parent's space: gathered at the core, and in the exploded view. */
+  core: THREE.Vector3;
+  apart: THREE.Vector3;
+  axis: THREE.Vector3;
+  tumble: number;
+  /** 0 to 1: when this part travels home. The core goes first, the visor last. */
+  order: number;
+};
+
+/** Work out an exploded view from where each part sits, so new parts are included for free. */
+function catalogue(body: THREE.Object3D): Part[] {
+  body.updateWorldMatrix(true, true);
+  const toBody = body.matrixWorld.clone().invert();
+  const parts: Part[] = [];
+  const groups: THREE.Object3D[] = [];
+  body.traverse((mesh) => {
+    if (!(mesh instanceof THREE.Mesh)) return;
+    const i = parts.length;
+    // Parts of one assembly tumble together, so shells lift apart in clean layers.
+    if (!groups.includes(mesh.parent!)) groups.push(mesh.parent!);
+    const j = groups.indexOf(mesh.parent!) + 60;
+    const box = mesh.geometry.boundingBox ?? (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox!);
+    const c = box.getCenter(new THREE.Vector3()).applyMatrix4(toBody.clone().multiply(mesh.matrixWorld));
+    const inverse = new THREE.Matrix3().setFromMatrix4(toBody.clone().multiply(mesh.parent!.matrixWorld)).invert();
+    const jitter = (n: number) => hash(i * 3 + n) - 0.5;
+    const apart = new THREE.Vector3(
+      c.x * 1.75 + jitter(0) * 0.22,
+      c.y * 0.82 + jitter(1) * 0.16,
+      c.z * 3.4 + jitter(2) * 0.4,
+    );
+    // The hoodie shares its centre with the chest, so hang it beside the body.
+    if (mesh.userData.cloth && Math.abs(c.x) < 0.3) apart.add(new THREE.Vector3(-1.15, 0.1, 0.5));
+    parts.push({
+      mesh,
+      position: mesh.position.clone(),
+      quaternion: mesh.quaternion.clone(),
+      scale: mesh.scale.clone(),
+      core: c.clone().negate().applyMatrix3(inverse),
+      apart: apart.applyMatrix3(inverse),
+      axis: new THREE.Vector3(hash(j) - 0.5, hash(j + 0.3) - 0.5, hash(j + 0.6) - 0.5).normalize(),
+      tumble: 0.35 + hash(j + 0.9) * 0.9,
+      order: mesh.userData.cloth
+        ? 0.86 + 0.14 * Math.min(1, Math.hypot(c.x, c.y))
+        : 0.8 * Math.min(1, (Math.hypot(c.x * 1.1, c.y * 0.75) + Math.max(0, c.z) * 0.9) / 1.35),
+    });
+  });
+  return parts;
+}
+
+const spin = new THREE.Quaternion();
+const away = new THREE.Vector3();
+
+function arrange(parts: Part[], t: number) {
+  const burst = outExpo(span(t, 0, 1.5));
+  const length = ASSEMBLE.to - ASSEMBLE.from;
+  for (const part of parts) {
+    const start = ASSEMBLE.from + part.order * length * 0.62;
+    const home = inOut(span(t, start, start + length * 0.38));
+    const loose = 1 - home;
+    away.copy(part.core).lerp(part.apart, burst).multiplyScalar(loose);
+    part.mesh.position.copy(part.position).add(away);
+    part.mesh.quaternion.copy(part.quaternion).multiply(spin.setFromAxisAngle(part.axis, loose * (part.tumble + t * 0.12)));
+    part.mesh.scale.copy(part.scale).multiplyScalar(Math.max(0.0001, Math.min(1, burst * 1.15)));
+  }
+}
+
 /* ---------- Behaviour ---------- */
+
+/** Seconds. How often Sentinel puts the hood up or takes it down, and how long that takes. */
+const HOOD = { first: 2.5, wornFor: 6, downFor: 6, action: 2.7 };
+/** Poses that leave both hands free to do it. */
+const HANDS_FREE: Pose[] = ["idle", "present"];
+const SHOULDER = { near: new THREE.Vector3(-0.6, 0.3, 0), far: new THREE.Vector3(0.6, 0.3, 0) };
+const grip = new THREE.Vector3();
+const NECK = new THREE.Vector3(0, 0.66, 0);
+const pivot = new THREE.Matrix4();
 
 export function Sentinel() {
   const kit = useKit();
+  const print = useMemo(() => emblemTexture("#ffffff"), []);
+  const wear = useHoodie(print);
   const root = useRef<THREE.Group>(null);
   const float = useRef<THREE.Group>(null);
   const torso = useRef<THREE.Group>(null);
@@ -304,6 +397,7 @@ export function Sentinel() {
   const nearElbow = useRef<THREE.Group>(null);
   const farShoulder = useRef<THREE.Group>(null);
   const farElbow = useRef<THREE.Group>(null);
+  const collar = useRef<THREE.Mesh>(null);
   const mind = useRef({
     near: { ...rest },
     far: { ...rest },
@@ -311,10 +405,14 @@ export function Sentinel() {
     lean: 0,
     tiltHead: 0,
     glance: 0,
-    rise: 0,
-    wake: 0,
+    wake: 1,
+    settled: false,
     blinkAt: 2,
     greeted: false,
+    parts: null as Part[] | null,
+    whole: true,
+    dressed: false,
+    hood: { up: 0, goingUp: true, clock: -1, rest: HOOD.first, neck: new THREE.Matrix4(), shaped: "" },
   });
 
   useFrame((state, delta) => {
@@ -325,22 +423,41 @@ export function Sentinel() {
     const m = mind.current;
     const s = live.sentinel;
     const still = stage.reduced;
-    const rate = still ? 1000 : 4.2;
+    // First appearance: take up the pose at once, matching the still image.
+    const rate = still || !m.settled ? 1000 : 4.2;
 
-    // Entrance: rise into frame, then the eyes come on.
-    const entering = stage.revealed ? 1 : 0;
-    m.rise = still ? 1 : damp(m.rise, entering, 1.9, dt);
-    m.wake = still ? 1 : damp(m.wake, m.rise > 0.82 ? 1 : 0, 5, dt);
-    if (!m.greeted && m.wake > 0.6) {
+    // In the opening film the eyes only come on once the last part is home.
+    if (opening.playing) {
+      if (m.whole) m.wake = 0;
+      m.whole = false;
+    }
+    const built = m.whole || opening.t >= ASSEMBLE.to;
+    m.wake = still ? 1 : damp(m.wake, built ? 1 : 0, 5, dt);
+    if (!m.greeted && stage.revealed && !opening.playing && m.wake > 0.6) {
       m.greeted = true;
       if (!still && !stage.reaction.pose && s.pose === "idle") stage.reaction = { pose: "wave", until: performance.now() + 3200 };
     }
 
-    g.visible = s.present && m.rise > 0.002;
+    g.visible = s.present && stage.revealed;
     if (!g.visible) return;
-    g.position.set(s.x, s.y - (1 - m.rise) * 2.4 * s.scale, 0.4);
+    g.position.set(s.x, s.y, 0.4);
     g.scale.setScalar(s.scale);
     g.rotation.y = s.turn;
+
+    // Nothing under the hoodie needs drawing once it is on.
+    if (m.dressed !== built) {
+      m.dressed = built;
+      const show = !built;
+      float.current.traverse((o) => {
+        if (o.userData.under) o.visible = show;
+      });
+    }
+
+    if (!m.whole) {
+      m.parts ??= catalogue(float.current);
+      arrange(m.parts, opening.t);
+      if (opening.t >= ASSEMBLE.to) m.whole = !opening.playing;
+    }
 
     const pose = POSES[s.pose];
     for (const side of ["near", "far"] as const) {
@@ -348,6 +465,7 @@ export function Sentinel() {
         m[side][key] = damp(m[side][key], pose[side][key], rate, dt);
       }
     }
+    m.settled = true;
     m.nod = damp(m.nod, pose.nod, rate, dt);
     m.lean = damp(m.lean, pose.lean, rate, dt);
     m.tiltHead = damp(m.tiltHead, pose.tiltHead, rate, dt);
@@ -379,6 +497,47 @@ export function Sentinel() {
       elbow.rotation.set(-arm.bend, 0, side * (arm.fold + (side > 0 ? wave : 0)));
     }
 
+    // Hood: wait, reach for its edge, carry it over, let go.
+    const hood = m.hood;
+    let holding = 0;
+    if (!still && m.whole && m.greeted) {
+      if (hood.clock < 0) {
+        const free = HANDS_FREE.includes(s.pose) && performance.now() > stage.reaction.until;
+        if (free) hood.rest -= dt;
+        if (hood.rest <= 0) hood.clock = 0;
+      } else {
+        hood.clock += dt;
+        const p = hood.clock / HOOD.action;
+        holding = inOut(span(p, 0, 0.3)) * (1 - inOut(span(p, 0.74, 1)));
+        const carried = inOut(span(p, 0.28, 0.76));
+        hood.up = hood.goingUp ? carried : 1 - carried;
+        if (p >= 1) {
+          hood.clock = -1;
+          hood.rest = hood.goingUp ? HOOD.wornFor : HOOD.downFor;
+          hood.goingUp = !hood.goingUp;
+        }
+      }
+    }
+    neck.current.rotation.x += holding * 0.12;
+    neck.current.updateMatrix();
+    // The head's movement relative to its rest position, for the cloth to follow.
+    hood.neck.copy(neck.current.matrix).multiply(pivot.makeTranslation(-NECK.x, -NECK.y, -NECK.z));
+    const r = neck.current.rotation;
+    const shaped = hood.up === 0 ? "down" : `${hood.up.toFixed(3)} ${r.x.toFixed(3)} ${r.y.toFixed(3)} ${r.z.toFixed(3)}`;
+    if (shaped !== hood.shaped) {
+      hood.shaped = shaped;
+      shapeHood(wear.hood, hood.up, hood.neck);
+      if (collar.current?.morphTargetInfluences) collar.current.morphTargetInfluences[0] = hood.up;
+    }
+    if (holding > 0) {
+      for (const [side, shoulder, elbow, sign] of [
+        ["near", nearShoulder.current, nearElbow.current, -1],
+        ["far", farShoulder.current, farElbow.current, 1],
+      ] as const) {
+        if (shoulder && elbow) reach(shoulder, elbow, SHOULDER[side], hoodGrip(hood.up, sign, hood.neck, grip), sign, holding);
+      }
+    }
+
     // Face
     const u = kit.face.uniforms;
     let open = 1;
@@ -400,11 +559,12 @@ export function Sentinel() {
     <group ref={root} visible={false}>
       <group ref={float} position={[0, 0, 0]}>
         <group ref={torso}>
-          <mesh geometry={kit.chest} material={kit.ceramic} castShadow receiveShadow />
-          <mesh geometry={kit.breastplate} material={kit.joint} />
-          <mesh geometry={kit.emblemPanel} material={kit.emblem} />
-          <ArmRig kit={kit} side={-1} shoulder={nearShoulder} elbow={nearElbow} />
-          <ArmRig kit={kit} side={1} shoulder={farShoulder} elbow={farElbow} />
+          <HoodieBody kit={wear} collar={collar} />
+          <mesh geometry={kit.chest} material={kit.ceramic} userData={under} castShadow receiveShadow />
+          <mesh geometry={kit.breastplate} material={kit.joint} userData={under} />
+          <mesh geometry={kit.emblemPanel} material={kit.emblem} userData={under} />
+          <ArmRig kit={kit} wear={wear} side={-1} shoulder={nearShoulder} elbow={nearElbow} />
+          <ArmRig kit={kit} wear={wear} side={1} shoulder={farShoulder} elbow={farElbow} />
 
           <mesh geometry={kit.disc} material={kit.joint} position={[0, 0.58, 0]} scale={[0.112, 0.2, 0.112]} />
           {[0.555, 0.6, 0.645].map((y) => (
@@ -427,9 +587,9 @@ export function Sentinel() {
         </group>
 
         {[0, 1, 2, 3].map((i) => (
-          <mesh key={i} geometry={kit.ring} material={i % 2 ? kit.silver : kit.joint} position={[0, -0.49 - i * 0.045, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.21 + i * 0.006, 0.17, 0.2]} />
+          <mesh key={i} geometry={kit.ring} material={i % 2 ? kit.silver : kit.joint} position={[0, -0.49 - i * 0.045, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.21 + i * 0.006, 0.17, 0.2]} userData={under} />
         ))}
-        <mesh geometry={kit.disc} material={kit.joint} position={[0, -0.56, 0]} scale={[0.18, 0.24, 0.145]} />
+        <mesh geometry={kit.disc} material={kit.joint} position={[0, -0.56, 0]} scale={[0.18, 0.24, 0.145]} userData={under} />
         <mesh geometry={kit.hip} material={kit.ceramic} position={[0, -0.76, 0]} castShadow receiveShadow />
         <mesh geometry={kit.ring} material={kit.silver} position={[0, -1.3, 0]} rotation={[Math.PI / 2, 0, 0]} scale={0.125} />
       </group>

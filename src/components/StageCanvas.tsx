@@ -4,7 +4,10 @@ import dynamic from "next/dynamic";
 import { Component, useEffect, useState, type ReactNode } from "react";
 import { stage } from "@/three/stage";
 
-const Scene = dynamic(() => import("@/three/Scene"), { ssr: false });
+const load = () => import("@/three/Scene");
+// Fetch alongside the page's own scripts rather than after them.
+if (typeof window !== "undefined") void load();
+const Scene = dynamic(load, { ssr: false });
 
 const fallback = () => {
   // Set as well as announced: the intro may not be listening yet.

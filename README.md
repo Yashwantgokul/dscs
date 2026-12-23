@@ -27,10 +27,18 @@ One canvas sits behind the text on every page and never unmounts.
 - `src/three/Ridges.tsx`, `forms.ts`: the fingerprint lines and every shape they can take.
   To add a shape, add a function to `forms`.
 - `src/three/Sentinel.tsx`: the robot, built in code. Poses are in `POSES`.
+  The hoodie and its printed logo are in `Hoodie.tsx`; the folding hood is in `hood.ts`, and how
+  often it goes up and down is `HOOD` in `Sentinel.tsx`.
+- `src/three/opening.ts`: timing and framing of the opening film. The words are in
+  `src/components/Intro.tsx`. It plays once per browser; the footer has a replay link.
 - `src/lib/mark.ts`: generates the fingerprint used by the logo, intro, emblem and 3D.
 
+Each page shows a still image of its 3D from first paint, then swaps to the live canvas.
+After changing the logo, Sentinel, the lighting or a page's opening scene, run
+`npm run stills` (instructions at the top of `scripts/stills.mjs`) or the swap will jump.
+
 Rendering stops when no slot is on screen. Reduced-motion settings are respected, and
-browsers without WebGL get the flat mark instead. `src/app/icon.svg` (the favicon) is a
+browsers without WebGL keep the still images. `src/app/icon.svg` (the favicon) is a
 static export of the mark and needs replacing by hand if the mark changes.
 =======
 # dscs

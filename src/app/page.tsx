@@ -28,15 +28,16 @@ export default function Home() {
             </Button>
           </div>
         </div>
-        <div data-hero-slot className="order-1 lg:order-2">
+        <div className="order-1 lg:order-2">
           <Slot
+            poster="home"
             className="h-[50svh] lg:h-[88svh]"
             config={{
               form: "fingerprint",
               tone: "light",
               ridge: { scale: 1.18, z: -1.6 },
               scrollTurn: 0.5,
-              sentinel: { scale: 0.95, y: -0.06, turn: -0.12 },
+              sentinel: { scale: 0.82, y: -0.03, turn: -0.12 },
             }}
           />
         </div>
@@ -62,7 +63,7 @@ export default function Home() {
             form: "orbit",
             tone: "light",
             ridge: { scale: 1.16, z: -0.6, tilt: 0.25, spin: 0.12 },
-            sentinel: { scale: 0.92, turn: -0.32, pose: "present" },
+            sentinel: { scale: 0.82, y: -0.03, turn: -0.32, pose: "present" },
           }}
         />
       </Band>
@@ -156,7 +157,7 @@ export default function Home() {
             form: "fingerprint",
             tone: "light",
             ridge: { scale: 1.18, z: -1.6 },
-            sentinel: { scale: 0.95, y: -0.06, turn: -0.2, pose: "wave" },
+            sentinel: { scale: 0.82, y: -0.03, turn: -0.2, pose: "wave" },
           }}
         />
       </Band>

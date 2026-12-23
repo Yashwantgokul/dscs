@@ -1,14 +1,19 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Mark } from "./Mark";
 import { stage, type SlotConfig, type SlotEntry } from "@/three/stage";
 
 /**
  * A place in the layout where 3D should appear. Must sit inside an element
  * marked data-zone: the scene is active while that zone crosses mid-screen.
+ *
+ * `poster` names a still of the same scene in public/stills, shown from first
+ * paint until the canvas is live. Give one to any slot visible on page load, and
+ * run `npm run stills` after changing how such a scene looks.
  */
-export function Slot({ config, className = "" }: { config: SlotConfig; className?: string }) {
+export function Slot({ config, className = "", poster }: { config: SlotConfig; className?: string; poster?: string }) {
+  const [still] = useState(poster && !stage.live ? poster : null);
   const ref = useRef<HTMLDivElement>(null);
   const entry = useRef<SlotEntry | null>(null);
 
@@ -38,8 +43,15 @@ export function Slot({ config, className = "" }: { config: SlotConfig; className
   }, [config]);
 
   return (
-    <div ref={ref} className={className} aria-hidden>
-      <Mark variant="full" className="webgl-fallback mx-auto h-full opacity-80" />
+    <div ref={ref} className={`${className} ${poster ? "slot-still" : ""}`} data-poster={poster} aria-hidden>
+      {still ? (
+        <picture>
+          <source media="(min-width: 64rem)" srcSet={`/stills/${still}.webp`} />
+          <img src={`/stills/${still}-tall.webp`} alt="" fetchPriority="high" decoding="sync" className="still" />
+        </picture>
+      ) : (
+        <Mark variant="full" className="webgl-fallback mx-auto h-full opacity-80" />
+      )}
     </div>
   );
 }

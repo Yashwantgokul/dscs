@@ -5,6 +5,7 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { FORM_RADIUS, PADS, RIDGES, SAMPLES, formPositions, hash } from "./forms";
 import { live } from "./live";
+import { opening } from "./opening";
 import { damp, stage } from "./stage";
 
 const SIDES = 7;
@@ -15,11 +16,9 @@ const DARK = new THREE.Color("#f2f2f2");
 const matrix = new THREE.Matrix4();
 
 function buildGeometry() {
-  const start = formPositions("fingerprint");
   const geometry = new THREE.BufferGeometry();
   const verts = COUNT * SIDES;
   const along = new Float32Array(verts);
-  const draw = new Float32Array(verts);
   const seed = new Float32Array(verts);
   const index: number[] = [];
   for (let i = 0; i < RIDGES; i++) {
@@ -28,7 +27,6 @@ function buildGeometry() {
       for (let k = 0; k < SIDES; k++) {
         const v = c * SIDES + k;
         along[v] = j / (SAMPLES - 1);
-        draw[v] = (start[c * 3 + 1] + 1.32) / 2.62;
         seed[v] = hash(i);
         if (j < SAMPLES - 1) {
           const a = v;
@@ -42,7 +40,6 @@ function buildGeometry() {
   geometry.setAttribute("position", dynamic());
   geometry.setAttribute("normal", dynamic());
   geometry.setAttribute("aAlong", new THREE.BufferAttribute(along, 1));
-  geometry.setAttribute("aDraw", new THREE.BufferAttribute(draw, 1));
   geometry.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
   geometry.setIndex(index);
   return geometry;
@@ -94,22 +91,21 @@ export function Ridges() {
   const pads = useRef<THREE.InstancedMesh>(null);
 
   const kit = useMemo(() => {
-    const uniforms = { uDraw: { value: 0 }, uTime: { value: 0 }, uFlow: { value: 0 } };
+    const uniforms = { uTime: { value: 0 }, uFlow: { value: 0 } };
     const material = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.2, envMapIntensity: 1.15 });
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = shader.vertexShader
         .replace(
           "#include <common>",
-          "#include <common>\nattribute float aAlong, aDraw, aSeed;\nvarying float vAlong, vDraw, vSeed;",
+          "#include <common>\nattribute float aAlong, aSeed;\nvarying float vAlong, vSeed;",
         )
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvAlong = aAlong; vDraw = aDraw; vSeed = aSeed;");
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvAlong = aAlong; vSeed = aSeed;");
       shader.fragmentShader = shader.fragmentShader
         .replace(
           "#include <common>",
-          "#include <common>\nuniform float uDraw, uTime, uFlow;\nvarying float vAlong, vDraw, vSeed;",
+          "#include <common>\nuniform float uTime, uFlow;\nvarying float vAlong, vSeed;",
         )
-        .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (vDraw > uDraw) discard;")
         .replace(
           "#include <emissivemap_fragment>",
           `#include <emissivemap_fragment>
@@ -136,6 +132,10 @@ export function Ridges() {
   useFrame((state, delta) => {
     const g = group.current;
     if (!g || !pads.current) return;
+    g.visible = stage.revealed;
+    if (!g.visible) return;
+    // Arrive already in shape, matching the still image this replaces.
+    const snap = stage.reduced || kit.dirty;
     const dt = Math.min(delta, 0.05);
     const r = live.ridge;
 
@@ -143,8 +143,10 @@ export function Ridges() {
     const target = formPositions(r.form);
     const { current, rates } = kit;
     let moved = 0;
+    // The film starts from a single point.
+    if (opening.playing && opening.t < 0.06) current.fill(0);
     for (let i = 0; i < RIDGES; i++) {
-      const ease = stage.reduced ? 1 : 1 - Math.exp(-rates[i] * dt);
+      const ease = snap ? 1 : 1 - Math.exp(-rates[i] * dt);
       const end = (i + 1) * SAMPLES * 3;
       for (let j = i * SAMPLES * 3; j < end; j++) {
         const d = target[j] - current[j];
@@ -152,21 +154,18 @@ export function Ridges() {
         moved = Math.max(moved, Math.abs(d));
       }
     }
-    const radius = stage.reduced ? FORM_RADIUS[r.form] : damp(kit.radius, FORM_RADIUS[r.form], 3, dt);
+    const radius = snap ? FORM_RADIUS[r.form] : damp(kit.radius, FORM_RADIUS[r.form], 3, dt);
     const padTarget = r.form === "fingerprint" ? 1 : r.form.startsWith("bus") ? 0.7 : 0;
-    const pad = stage.reduced ? padTarget : damp(kit.pad, padTarget, 4, dt);
-    const reveal = stage.revealed ? 2 : 0;
-    const drawn = kit.uniforms.uDraw.value;
-    kit.uniforms.uDraw.value = stage.reduced || stage.predrawn ? reveal : Math.min(reveal, drawn + dt * 0.75);
+    const pad = snap ? padTarget : damp(kit.pad, padTarget, 4, dt);
 
-    if (moved > 5e-4 || Math.abs(radius - kit.radius) > 1e-5 || Math.abs(pad - kit.pad) > 1e-4 || kit.dirty || drawn < 2) {
+    if (moved > 5e-4 || Math.abs(radius - kit.radius) > 1e-5 || Math.abs(pad - kit.pad) > 1e-4 || kit.dirty) {
       kit.radius = radius;
       kit.pad = pad;
       kit.dirty = false;
       sweep(kit.geometry, current, radius);
       for (let i = 0; i < RIDGES; i++) {
         const e = ((i + 1) * SAMPLES - 1) * 3;
-        const shown = (PADS[i] || r.form.startsWith("bus")) && kit.uniforms.uDraw.value > (current[e + 1] + 1.32) / 2.62;
+        const shown = PADS[i] || r.form.startsWith("bus");
         const size = shown ? pad * Math.max(radius, 0.013) * 2.1 : 0;
         matrix.makeScale(size, size, size).setPosition(current[e], current[e + 1], current[e + 2]);
         pads.current.setMatrixAt(i, matrix);

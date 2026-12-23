@@ -3,7 +3,8 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import { live } from "./live";
-import { damp, stage, type SlotEntry } from "./stage";
+import { advanceOpening, openingFrame } from "./opening";
+import { damp, stage, type SlotConfig, type SlotEntry } from "./stage";
 
 /**
  * Turns page layout into scene state. The slot whose zone crosses the middle
@@ -15,6 +16,8 @@ export function Director() {
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
+    advanceOpening(dt);
+    const film = openingFrame();
     const W = state.size.width;
     const H = state.size.height;
     const world = state.viewport.getCurrentViewport(state.camera, [0, 0, 0]);
@@ -33,7 +36,7 @@ export function Director() {
         (Math.min(rect.width * 1.03, rect.height) / 2) * unit,
       ];
       slot.progress = Math.min(1, Math.max(0, (H / 2 - zone.top) / Math.max(1, zone.height)));
-      const distance = zone.top > H / 2 ? zone.top - H / 2 : zone.bottom < H / 2 ? H / 2 - zone.bottom : 0;
+      const distance = slot.config.opening ? -1 : zone.top > H / 2 ? zone.top - H / 2 : zone.bottom < H / 2 ? H / 2 - zone.bottom : 0;
       if (distance < bestDistance) {
         bestDistance = distance;
         best = slot;
@@ -44,7 +47,7 @@ export function Director() {
     let total = 0;
     for (const slot of stage.slots) {
       const to = slot === lead.current && !slot.removed ? 1 : 0;
-      slot.weight = stage.reduced ? to : damp(slot.weight, to, 3.6, dt);
+      slot.weight = stage.reduced ? to : damp(slot.weight, to, 4.6, dt);
       if (slot.removed && slot.weight < 0.002) {
         stage.slots.delete(slot);
         continue;
@@ -69,7 +72,7 @@ export function Director() {
       if (w < 0.0005) continue;
       const [x, y, half] = slot.at;
       const c = slot.config;
-      const ridge = c.ridge ?? {};
+      const ridge: NonNullable<SlotConfig["ridge"]> = c.opening ? { scale: film.ridgeScale, y: film.ridgeY, turn: film.ridgeTurn, z: -1.6 } : (c.ridge ?? {});
       const k = half / 1.32;
       if (Math.abs(y) - half * 1.5 < world.height / 2) onScreen = true;
       // Nearer objects drift outwards in perspective; pull them back over the slot.
@@ -84,7 +87,7 @@ export function Director() {
       r.flow += w * (c.flow ?? 0);
       dark += w * (c.tone === "dark" ? 1 : 0);
       if (c.plates) p.weight += w;
-      const body = c.sentinel;
+      const body = c.opening ? { scale: film.scale, x: 0, y: film.y, turn: film.turn } : c.sentinel;
       s.x += w * (body ? x + (body.x ?? 0) * half : exit);
       s.y += w * (y + (body?.y ?? 0) * half);
       s.turn += w * (body?.turn ?? -0.6);
@@ -97,7 +100,7 @@ export function Director() {
     live.anything = onScreen;
     live.dark = dark;
     Object.assign(live.ridge, r);
-    live.ridge.form = lead.current!.config.form;
+    live.ridge.form = lead.current!.config.opening ? film.form : lead.current!.config.form;
     Object.assign(live.plates, { weight: p.weight, x: r.x, y: r.y, scale: r.scale });
     live.sentinel.x = s.x;
     live.sentinel.y = s.y;

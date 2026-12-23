@@ -21,6 +21,7 @@ export default function CaptureTheCode() {
   return (
     <>
       <PageHero
+        poster="capture-the-code"
         title="Capture The Code"
         lead="The flagship DSCS hackathon. You don't start from a blank page. You start from a system that is already broken."
         config={{

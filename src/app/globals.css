@@ -208,17 +208,143 @@
   }
 }
 
-/* Intro: the print is uncovered from the bottom up. */
-.intro-mark {
-  clip-path: inset(100% -20% -5% -20%);
-  animation: draw 1.7s cubic-bezier(0.5, 0, 0.3, 1) 0.15s forwards;
+.stage-canvas {
+  z-index: 1;
+}
+
+/*
+ * Opening. Stacked as backdrop and title, then the 3D, then the controls, so the
+ * title sits behind Sentinel. The backdrop leaves through a growing hole.
+ */
+@property --iris {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+.intro-on .stage-canvas {
+  z-index: 61;
 }
 .intro-skip .intro {
   display: none;
 }
-@keyframes draw {
+.intro-back {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #000;
+  color: #fff;
+}
+.intro-front {
+  position: fixed;
+  inset: 0;
+  z-index: 62;
+  color: #fff;
+  pointer-events: none;
+}
+.intro[data-beat="open"] .intro-back {
+  mask-image: radial-gradient(circle at 50% 50%, transparent var(--iris), #000 calc(var(--iris) + 2px));
+  animation: iris 1.15s cubic-bezier(0.6, 0, 0.25, 1) forwards;
+}
+.intro[data-beat="open"] .intro-front {
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.intro-point {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 24px 5px rgb(255 255 255 / 0.55);
+  animation: point 1.4s ease-in-out infinite alternate;
+}
+.intro:not([data-beat="point"]) .intro-point {
+  scale: 26;
+  opacity: 0;
+  animation: none;
+  transition:
+    scale 0.55s cubic-bezier(0.1, 0.8, 0.2, 1),
+    opacity 0.55s;
+}
+.intro-title {
+  position: absolute;
+  inset-inline: 0;
+  top: 34%;
+  translate: 0 -50%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  /* Sentinel is sized by height, so the space left for the figure is too. */
+  column-gap: 62svh;
+  row-gap: 0.1em;
+  padding-inline: var(--gutter);
+  font-size: calc((100vw - 62svh - 2 * var(--gutter)) / 13);
+  text-transform: uppercase;
+}
+.intro-title span {
+  clip-path: inset(0 0 100% 0);
+  translate: 0 0.35em;
+  transition:
+    clip-path 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
+    translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.intro-title span:nth-child(odd) {
+  justify-self: end;
+}
+.intro-title span:nth-child(n + 3) {
+  color: #8a8a8a;
+  transition-delay: 0.45s;
+}
+.intro:is([data-beat="title"], [data-beat="awake"], [data-beat="open"]) .intro-title span {
+  clip-path: inset(-10% 0 -10% 0);
+  translate: 0 0;
+}
+.intro-slot {
+  height: 100%;
+}
+.intro-name {
+  position: absolute;
+  bottom: 2rem;
+  left: var(--gutter);
+  opacity: 0;
+  transition: opacity 0.7s 0.5s;
+}
+.intro[data-beat="awake"] .intro-name {
+  opacity: 1;
+}
+/* No room beside Sentinel on tall screens, so the line goes overhead. */
+@media (max-aspect-ratio: 4/3) {
+  .intro-title {
+    top: 9svh;
+    translate: none;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    column-gap: 0.3em;
+    font-size: 7.4vw;
+  }
+}
+/* Tablets: Sentinel fills the width, so stand lower and move the name on top. */
+@media (min-aspect-ratio: 6/10) and (max-aspect-ratio: 4/3) {
+  .intro-slot {
+    margin-top: 26svh;
+    height: 74svh;
+  }
+  .intro-name {
+    top: 4svh;
+    bottom: auto;
+  }
+}
+@keyframes point {
+  from {
+    opacity: 0.35;
+    scale: 0.6;
+  }
+}
+@keyframes iris {
   to {
-    clip-path: inset(-5% -20% -5% -20%);
+    --iris: 125vmax;
   }
 }
 @keyframes menu-open {
@@ -228,6 +354,26 @@
   to {
     clip-path: inset(0);
   }
+}
+
+/* Stills are framed to match how the Director sizes a scene within its slot. */
+.slot-still {
+  position: relative;
+  container-type: size;
+}
+.still {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(1.7 * min(103cqw, 100cqh));
+  max-width: none;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.stage-live .still {
+  opacity: 0;
 }
 
 .webgl-fallback {
