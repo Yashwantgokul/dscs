@@ -3,6 +3,7 @@ import { Hubot_Sans, Mona_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { Partners } from "@/components/Partners";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { StageCanvas } from "@/components/StageCanvas";
 import "./globals.css";
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Header />
         <StageCanvas />
         <main id="main">{children}</main>
+        <Partners />
         <Footer />
         <SmoothScroll />
       </body>

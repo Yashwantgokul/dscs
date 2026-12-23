@@ -203,3 +203,17 @@ export const resourceCategories = [
 export type Highlight = { title: string; kind: string; text: string; href?: string };
 /** Only add work that has been verified by the committee. */
 export const highlights: Highlight[] = [];
+
+export type Partner = {
+  name: string;
+  /** File in public/partners, written as "/partners/name.svg". Without one, the name is set in type. */
+  logo?: string;
+  href?: string;
+};
+/**
+ * Sponsors and companies DSCS has worked with, shown in the moving strip above the
+ * footer. Only add organisations that have agreed to be listed.
+ */
+export const partners: Partner[] = [];
+/** What the strip says while the list above is empty. */
+export const invitations = ["Sponsor an event", "Speak to our members", "Collaborate on a project"];

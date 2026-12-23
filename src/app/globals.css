@@ -278,6 +278,59 @@
     border-radius: 4px;
   }
 
+  /* Names are faint at the edges and come into focus as they cross the middle. */
+  .marquee {
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.3) 12%, #000 42% 58%, rgb(0 0 0 / 0.3) 88%, transparent);
+  }
+  .marquee:has(:focus-visible) {
+    mask-image: none;
+  }
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: marquee 60s linear infinite;
+  }
+  .marquee-track li {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: clamp(3.5rem, 6vw, 5.5rem);
+    margin-right: clamp(3rem, 7vw, 7.5rem);
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-size: clamp(1.7rem, 3.4vw, 3.4rem);
+    font-weight: 680;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+  .marquee[data-paused="true"] .marquee-track,
+  .marquee:focus-within .marquee-track {
+    animation-play-state: paused;
+  }
+  @media (hover: hover) {
+    .marquee:hover .marquee-track {
+      animation-play-state: paused;
+    }
+  }
+  .partner-link:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+  .partner-link:focus-visible {
+    outline-offset: -2px;
+  }
+  /* Multiply drops a white box around a logo into the white strip. */
+  .partner-logo {
+    width: auto;
+    max-width: 16rem;
+    height: clamp(2.6rem, 4.4vw, 4.2rem);
+    object-fit: contain;
+    filter: grayscale(1);
+    mix-blend-mode: multiply;
+  }
+
   .field {
     width: 100%;
     border: 1.5px solid #8a8a8a;
@@ -429,6 +482,11 @@
     --iris: 125vmax;
   }
 }
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
 @keyframes menu-open {
   from {
     clip-path: inset(0 0 100% 0);
@@ -466,6 +524,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .marquee {
+    mask-image: none;
+  }
+  .marquee-track {
+    flex-wrap: wrap;
+    width: auto;
+    padding-inline: var(--gutter);
+    animation: none;
+  }
+  .marquee-track [data-copy],
+  .marquee-toggle {
+    display: none;
+  }
   *,
   *::before,
   *::after {

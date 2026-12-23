@@ -17,6 +17,10 @@ Text for initiatives, pillars, people, events, resources and contact details is 
 empty until there is something real to publish. The contact form stays disabled until
 `site.email` is set.
 
+Sponsors and companies go in `partners` in the same file, with logos in `public/partners`
+(use the version meant for white backgrounds; they are shown in greyscale). The moving strip above
+the footer invites partners until the list has an entry, then shows the list.
+
 ## How the 3D works
 
 One canvas sits behind the text on every page and never unmounts.
