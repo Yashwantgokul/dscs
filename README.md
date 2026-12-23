@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # DSCS website
 
 Official site of the Department Society of Cyber Security, VIT Chennai.
@@ -31,3 +32,6 @@ One canvas sits behind the text on every page and never unmounts.
 Rendering stops when no slot is on screen. Reduced-motion settings are respected, and
 browsers without WebGL get the flat mark instead. `src/app/icon.svg` (the favicon) is a
 static export of the mark and needs replacing by hand if the mark changes.
+=======
+# dscs
+>>>>>>> e508c0ca3a4190ef38ef557678913f2d8a17966a
