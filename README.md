@@ -1,0 +1,33 @@
+# DSCS website
+
+Official site of the Department Society of Cyber Security, VIT Chennai.
+Next.js, React Three Fiber, Three.js, Tailwind CSS, Lenis.
+
+```
+npm install
+npm run dev        # http://localhost:3000
+npm run build && npm start
+```
+
+## Changing content
+
+Text for initiatives, pillars, people, events, resources and contact details is in
+`src/content/site.ts`. Empty lists show a plain "nothing yet" message, so leave them
+empty until there is something real to publish. The contact form stays disabled until
+`site.email` is set.
+
+## How the 3D works
+
+One canvas sits behind the text on every page and never unmounts.
+
+- `src/components/Slot.tsx`: an empty box placed in the page layout. The 3D appears where
+  the box is. Its `config` sets the shape, Sentinel's pose and the lighting tone.
+- `src/three/Director.tsx`: follows the slots and blends between them on scroll and navigation.
+- `src/three/Ridges.tsx`, `forms.ts`: the fingerprint lines and every shape they can take.
+  To add a shape, add a function to `forms`.
+- `src/three/Sentinel.tsx`: the robot, built in code. Poses are in `POSES`.
+- `src/lib/mark.ts`: generates the fingerprint used by the logo, intro, emblem and 3D.
+
+Rendering stops when no slot is on screen. Reduced-motion settings are respected, and
+browsers without WebGL get the flat mark instead. `src/app/icon.svg` (the favicon) is a
+static export of the mark and needs replacing by hand if the mark changes.

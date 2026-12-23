@@ -1,0 +1,195 @@
+import type { FormName } from "@/three/forms";
+
+/**
+ * Everything the committee is likely to change lives in this file.
+ * Empty lists and blank strings are handled by the pages: they show a plain
+ * "nothing yet" message, so never fill them with placeholder data.
+ */
+
+export const site = {
+  name: "DSCS",
+  fullName: "Department Society of Cyber Security",
+  campus: "VIT Chennai",
+  school: "School of Computer Science and Engineering (SCOPE)",
+  address: "Vellore Institute of Technology, Vandalur-Kelambakkam Road, Chennai, Tamil Nadu 600127",
+  /** Official society email. The contact form stays closed until this is set. */
+  email: "",
+  /** e.g. { label: "LinkedIn", href: "https://..." } */
+  social: [] as { label: string; href: string }[],
+};
+
+export const nav = [
+  { href: "/", label: "Home", note: "The society's identity and introduction" },
+  { href: "/about", label: "About DSCS", note: "Mission, vision and objectives" },
+  { href: "/team", label: "Our Team", note: "Faculty and student leadership" },
+  { href: "/initiatives", label: "Initiatives", note: "Technical activities and programmes" },
+  { href: "/events", label: "Events", note: "Upcoming and previous events" },
+  { href: "/capture-the-code", label: "Capture The Code", note: "The flagship initiative" },
+  { href: "/resources", label: "Resources", note: "Knowledge and research repository" },
+  { href: "/community", label: "Community", note: "Membership and student achievements" },
+  { href: "/contact", label: "Contact", note: "Collaborations and enquiries" },
+];
+
+export const pillars: { title: string; text: string; form: FormName }[] = [
+  {
+    title: "Academic foundation",
+    text: "Cybersecurity learning that follows the curriculum, each layer resting on the one before it.",
+    form: "strata",
+  },
+  {
+    title: "Faculty partnership",
+    text: "Mentorship and academic guidance, with faculty and students working on the same problems.",
+    form: "helix",
+  },
+  {
+    title: "Build and defend",
+    text: "Secure software development. Members learn to write the system and to protect it.",
+    form: "shield",
+  },
+  {
+    title: "Programme focused",
+    text: "Learning across academic years, so there is a next step whichever year you are in.",
+    form: "years",
+  },
+  {
+    title: "Continuity",
+    text: "Leadership and knowledge are handed over, so each committee starts where the last one finished.",
+    form: "mobius",
+  },
+  {
+    title: "Measurable outcomes",
+    text: "Projects, research and achievements that can be pointed to, not just hours attended.",
+    form: "summit",
+  },
+];
+
+export const initiatives: { id: string; title: string; short: string; text: string; covers: string[]; form: FormName }[] = [
+  {
+    id: "workshops",
+    title: "Hands-on Workshop Series",
+    short: "Learn a technique, then use it the same day.",
+    text: "Practical sessions on applied security skills. Topics, schedules, speakers and session material are published here for each workshop.",
+    covers: ["Topics and schedule", "Speakers", "Session material"],
+    form: "strata",
+  },
+  {
+    id: "blue-team-day",
+    title: "Blue Team Day",
+    short: "Run a security operations centre for a day.",
+    text: "A simulated security operations centre. Teams watch the alerts, work out what is happening and respond to the incident.",
+    covers: ["SOC simulation", "Incident response", "Debrief"],
+    form: "shield",
+  },
+  {
+    id: "code-review-clinic",
+    title: "Secure Code Review Clinic",
+    short: "Bring code. Leave knowing what is wrong with it.",
+    text: "Members read real code together, find the vulnerabilities and work through how to fix them properly.",
+    covers: ["Vulnerability analysis", "Remediation", "Peer review"],
+    form: "busFixed",
+  },
+  {
+    id: "talks",
+    title: "Industry and Alumni Talks",
+    short: "Hear from people who do this for a living.",
+    text: "Sessions with practitioners and alumni on what security work looks like after graduation.",
+    covers: ["Speakers", "Sessions", "Recordings"],
+    form: "signal",
+  },
+  {
+    id: "open-source-sprint",
+    title: "Open-Source Security Sprint",
+    short: "Make a security tool better, in public.",
+    text: "A focused stretch of contributing to open-source security projects, with mentors helping first-time contributors.",
+    covers: ["Projects", "Contributions", "Mentorship"],
+    form: "helix",
+  },
+  {
+    id: "awareness-month",
+    title: "Cyber Awareness Month",
+    short: "Security for everyone on campus, not just us.",
+    text: "Campaigns and material that help the whole campus recognise common threats and avoid them.",
+    covers: ["Campaigns", "Awareness material"],
+    form: "orbit",
+  },
+];
+
+export const objectives = [
+  ["Build awareness", "Make cybersecurity understood across the campus."],
+  ["Develop applied skills", "Turn theory into technique through practice."],
+  ["Promote secure development", "Treat security as part of writing software."],
+  ["Encourage mentorship", "Connect juniors with seniors and faculty."],
+  ["Connect with industry", "Work with practitioners and researchers."],
+  ["Showcase talent", "Give student work a place to be seen."],
+  ["Contribute to open source", "Improve the tools everyone relies on."],
+  ["Practise ethically", "Hold every activity to ethical security standards."],
+];
+
+export type Person = {
+  role: string;
+  name?: string;
+  photo?: string;
+  batch?: string;
+  bio?: string;
+  links?: { label: string; href: string }[];
+};
+
+/** Newest committee first. Add a new entry each year; earlier ones stay browsable. */
+export const committees: { year: string; faculty: Person[]; core: Person[] }[] = [
+  {
+    year: "Current committee",
+    faculty: [{ role: "Dean, SCOPE" }, { role: "Head of Department" }, { role: "Faculty Coordinators" }],
+    core: [
+      { role: "Programme Representatives" },
+      { role: "Technical Convener" },
+      { role: "Event Management Convener" },
+      { role: "Outreach Convener" },
+    ],
+  },
+];
+
+export const teams = [
+  {
+    name: "Technical Team",
+    text: "Runs technical workshops, challenges and research initiatives, and builds the Capture The Code platform.",
+  },
+  {
+    name: "Event Management Team",
+    text: "Handles scheduling, logistics, permissions and everything that happens on the day.",
+  },
+  {
+    name: "Outreach Team",
+    text: "Looks after industry connections, alumni engagement, sponsorships and social media.",
+  },
+];
+
+export type SocietyEvent = {
+  title: string;
+  /** ISO date and time with offset, e.g. "2027-01-20T14:00:00+05:30" */
+  start: string;
+  venue: string;
+  text: string;
+  eligibility: string;
+  registration?: { status: "open" | "closed" | "soon"; href?: string };
+  report?: string;
+};
+export const events: SocietyEvent[] = [];
+
+export type Resource = { title: string; author: string; category: string; published: string; href: string };
+export const resources: Resource[] = [];
+export const resourceCategories = [
+  "Web security",
+  "Network security",
+  "Cloud security",
+  "Digital forensics",
+  "Security operations",
+  "Secure development",
+  "Cryptography",
+  "Reverse engineering",
+  "CTF write-ups",
+  "Research publications",
+];
+
+export type Highlight = { title: string; kind: string; text: string; href?: string };
+/** Only add work that has been verified by the committee. */
+export const highlights: Highlight[] = [];

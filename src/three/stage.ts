@@ -1,0 +1,59 @@
+import type { FormName } from "./forms";
+
+/**
+ * Shared state between the page (DOM) and the one persistent canvas.
+ *
+ * Pages place empty <Slot> elements in their layout. The canvas reads where
+ * those elements are on screen every frame and puts the 3D there, so layout
+ * stays in CSS and the 3D follows it at every screen size.
+ */
+export type Pose = "idle" | "present" | "think" | "scan" | "hold" | "celebrate" | "wave";
+export type Tone = "light" | "dark";
+
+export type SlotConfig = {
+  form: FormName;
+  tone: Tone;
+  /** Ridge placement within the slot. Rotation in radians, scale relative to slot. */
+  ridge?: { scale?: number; x?: number; y?: number; z?: number; tilt?: number; turn?: number; spin?: number };
+  /** How far the ridges turn while the zone scrolls past. */
+  scrollTurn?: number;
+  /** Omit to keep Sentinel out of this scene. */
+  sentinel?: { scale?: number; x?: number; y?: number; turn?: number; pose?: Pose };
+  /** Light travelling along the ridges, 0 to 1. */
+  flow?: number;
+  /** Show the application layers of the Capture The Code model. */
+  plates?: boolean;
+};
+
+export type SlotEntry = {
+  el: HTMLElement;
+  zone: HTMLElement;
+  config: SlotConfig;
+  weight: number;
+  removed: boolean;
+  /** Last known placement in world units: x, y, half-size. */
+  at: [number, number, number];
+  progress: number;
+};
+
+export const stage = {
+  slots: new Set<SlotEntry>(),
+  pointer: { x: 0, y: 0, seen: false, last: 0 },
+  /** Plate index highlighted in the Capture The Code model, or -1. */
+  plate: -1,
+  reaction: { pose: null as Pose | null, until: 0 },
+  /** The intro holds these until the fingerprint has been drawn. */
+  revealed: false,
+  /** Set when the SVG intro has already drawn the print, so the 3D one appears whole. */
+  predrawn: false,
+  ready: false,
+  reduced: false,
+};
+
+/** Ask Sentinel to act for a moment, whatever scene it is in. */
+export function react(pose: Pose, ms = 2600) {
+  stage.reaction = { pose, until: performance.now() + ms };
+}
+
+export const damp = (from: number, to: number, rate: number, dt: number) =>
+  from + (to - from) * (1 - Math.exp(-rate * dt));

@@ -1,0 +1,12 @@
+import type { FormName } from "./forms";
+import type { Pose } from "./stage";
+
+/** Blended scene state, written once per frame by the Director, read by everything else. */
+export const live = {
+  dark: 0,
+  anything: true,
+  look: { x: 0, y: 0 },
+  ridge: { form: "fingerprint" as FormName, x: 0, y: 0, z: 0, scale: 1, tilt: 0, turn: 0, spin: 0, flow: 0 },
+  plates: { weight: 0, x: 0, y: 0, scale: 1 },
+  sentinel: { x: 20, y: 0, scale: 1, turn: 0, pose: "idle" as Pose, present: false },
+};

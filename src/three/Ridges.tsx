@@ -1,0 +1,200 @@
+"use client";
+
+import { useFrame } from "@react-three/fiber";
+import { useMemo, useRef } from "react";
+import * as THREE from "three";
+import { FORM_RADIUS, PADS, RIDGES, SAMPLES, formPositions, hash } from "./forms";
+import { live } from "./live";
+import { damp, stage } from "./stage";
+
+const SIDES = 7;
+const COUNT = RIDGES * SAMPLES;
+const tint = new THREE.Color();
+const LIGHT = new THREE.Color("#8c8c8c");
+const DARK = new THREE.Color("#f2f2f2");
+const matrix = new THREE.Matrix4();
+
+function buildGeometry() {
+  const start = formPositions("fingerprint");
+  const geometry = new THREE.BufferGeometry();
+  const verts = COUNT * SIDES;
+  const along = new Float32Array(verts);
+  const draw = new Float32Array(verts);
+  const seed = new Float32Array(verts);
+  const index: number[] = [];
+  for (let i = 0; i < RIDGES; i++) {
+    for (let j = 0; j < SAMPLES; j++) {
+      const c = i * SAMPLES + j;
+      for (let k = 0; k < SIDES; k++) {
+        const v = c * SIDES + k;
+        along[v] = j / (SAMPLES - 1);
+        draw[v] = (start[c * 3 + 1] + 1.32) / 2.62;
+        seed[v] = hash(i);
+        if (j < SAMPLES - 1) {
+          const a = v;
+          const b = c * SIDES + ((k + 1) % SIDES);
+          index.push(a, b, a + SIDES, b, b + SIDES, a + SIDES);
+        }
+      }
+    }
+  }
+  const dynamic = () => new THREE.BufferAttribute(new Float32Array(verts * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  geometry.setAttribute("position", dynamic());
+  geometry.setAttribute("normal", dynamic());
+  geometry.setAttribute("aAlong", new THREE.BufferAttribute(along, 1));
+  geometry.setAttribute("aDraw", new THREE.BufferAttribute(draw, 1));
+  geometry.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
+  geometry.setIndex(index);
+  return geometry;
+}
+
+/** Sweep a circle along each centre-line, carrying the frame so tubes never twist. */
+function sweep(geometry: THREE.BufferGeometry, centre: Float32Array, radius: number) {
+  const pos = geometry.attributes.position as THREE.BufferAttribute;
+  const nor = geometry.attributes.normal as THREE.BufferAttribute;
+  const P = pos.array as Float32Array;
+  const N = nor.array as Float32Array;
+  for (let i = 0; i < RIDGES; i++) {
+    let nx = 0.03, ny = 0.05, nz = 1;
+    for (let j = 0; j < SAMPLES; j++) {
+      const c = (i * SAMPLES + j) * 3;
+      const a = j > 0 ? c - 3 : c;
+      const b = j < SAMPLES - 1 ? c + 3 : c;
+      let tx = centre[b] - centre[a], ty = centre[b + 1] - centre[a + 1], tz = centre[b + 2] - centre[a + 2];
+      const tl = Math.hypot(tx, ty, tz) || 1;
+      tx /= tl; ty /= tl; tz /= tl;
+      let d = nx * tx + ny * ty + nz * tz;
+      nx -= d * tx; ny -= d * ty; nz -= d * tz;
+      let nl = Math.hypot(nx, ny, nz);
+      if (nl < 1e-4) {
+        nx = ty; ny = tz; nz = tx;
+        d = nx * tx + ny * ty + nz * tz;
+        nx -= d * tx; ny -= d * ty; nz -= d * tz;
+        nl = Math.hypot(nx, ny, nz) || 1;
+      }
+      nx /= nl; ny /= nl; nz /= nl;
+      const bx = ty * nz - tz * ny, by = tz * nx - tx * nz, bz = tx * ny - ty * nx;
+      const r = j === 0 || j === SAMPLES - 1 ? radius * 0.35 : radius;
+      for (let k = 0; k < SIDES; k++) {
+        const ang = (k / SIDES) * Math.PI * 2;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const ox = nx * ca + bx * sa, oy = ny * ca + by * sa, oz = nz * ca + bz * sa;
+        const v = ((i * SAMPLES + j) * SIDES + k) * 3;
+        P[v] = centre[c] + ox * r; P[v + 1] = centre[c + 1] + oy * r; P[v + 2] = centre[c + 2] + oz * r;
+        N[v] = ox; N[v + 1] = oy; N[v + 2] = oz;
+      }
+    }
+  }
+  pos.needsUpdate = true;
+  nor.needsUpdate = true;
+}
+
+export function Ridges() {
+  const group = useRef<THREE.Group>(null);
+  const pads = useRef<THREE.InstancedMesh>(null);
+
+  const kit = useMemo(() => {
+    const uniforms = { uDraw: { value: 0 }, uTime: { value: 0 }, uFlow: { value: 0 } };
+    const material = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.2, envMapIntensity: 1.15 });
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          "#include <common>",
+          "#include <common>\nattribute float aAlong, aDraw, aSeed;\nvarying float vAlong, vDraw, vSeed;",
+        )
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvAlong = aAlong; vDraw = aDraw; vSeed = aSeed;");
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <common>",
+          "#include <common>\nuniform float uDraw, uTime, uFlow;\nvarying float vAlong, vDraw, vSeed;",
+        )
+        .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (vDraw > uDraw) discard;")
+        .replace(
+          "#include <emissivemap_fragment>",
+          `#include <emissivemap_fragment>
+          float head = fract(uTime * (0.16 + 0.14 * vSeed) + vSeed * 7.0) * 1.3;
+          float tail = smoothstep(head - 0.16, head, vAlong) * step(vAlong, head);
+          totalEmissiveRadiance += vec3(tail * tail * uFlow * 1.6);`,
+        );
+    };
+    return {
+      uniforms,
+      material,
+      geometry: buildGeometry(),
+      padMaterial: new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.16, envMapIntensity: 1.2 }),
+      padGeometry: new THREE.SphereGeometry(1, 20, 14),
+      current: Float32Array.from(formPositions("fingerprint")),
+      rates: Float32Array.from({ length: RIDGES }, (_, i) => 2.4 + 2.6 * hash(i + 3)),
+      radius: FORM_RADIUS.fingerprint,
+      pad: 1,
+      angle: 0,
+      dirty: true,
+    };
+  }, []);
+
+  useFrame((state, delta) => {
+    const g = group.current;
+    if (!g || !pads.current) return;
+    const dt = Math.min(delta, 0.05);
+    const r = live.ridge;
+
+    // Reshape
+    const target = formPositions(r.form);
+    const { current, rates } = kit;
+    let moved = 0;
+    for (let i = 0; i < RIDGES; i++) {
+      const ease = stage.reduced ? 1 : 1 - Math.exp(-rates[i] * dt);
+      const end = (i + 1) * SAMPLES * 3;
+      for (let j = i * SAMPLES * 3; j < end; j++) {
+        const d = target[j] - current[j];
+        current[j] += d * ease;
+        moved = Math.max(moved, Math.abs(d));
+      }
+    }
+    const radius = stage.reduced ? FORM_RADIUS[r.form] : damp(kit.radius, FORM_RADIUS[r.form], 3, dt);
+    const padTarget = r.form === "fingerprint" ? 1 : r.form.startsWith("bus") ? 0.7 : 0;
+    const pad = stage.reduced ? padTarget : damp(kit.pad, padTarget, 4, dt);
+    const reveal = stage.revealed ? 2 : 0;
+    const drawn = kit.uniforms.uDraw.value;
+    kit.uniforms.uDraw.value = stage.reduced || stage.predrawn ? reveal : Math.min(reveal, drawn + dt * 0.75);
+
+    if (moved > 5e-4 || Math.abs(radius - kit.radius) > 1e-5 || Math.abs(pad - kit.pad) > 1e-4 || kit.dirty || drawn < 2) {
+      kit.radius = radius;
+      kit.pad = pad;
+      kit.dirty = false;
+      sweep(kit.geometry, current, radius);
+      for (let i = 0; i < RIDGES; i++) {
+        const e = ((i + 1) * SAMPLES - 1) * 3;
+        const shown = (PADS[i] || r.form.startsWith("bus")) && kit.uniforms.uDraw.value > (current[e + 1] + 1.32) / 2.62;
+        const size = shown ? pad * Math.max(radius, 0.013) * 2.1 : 0;
+        matrix.makeScale(size, size, size).setPosition(current[e], current[e + 1], current[e + 2]);
+        pads.current.setMatrixAt(i, matrix);
+      }
+      pads.current.instanceMatrix.needsUpdate = true;
+    }
+
+    // Place. When a scene stops spinning, settle on the nearest full turn so
+    // flat forms such as the fingerprint always come to rest facing forward.
+    if (!stage.reduced) {
+      if (r.spin > 0.02) kit.angle += r.spin * dt;
+      else kit.angle = damp(kit.angle, Math.round(kit.angle / (Math.PI * 2)) * Math.PI * 2, 2.5, dt);
+    }
+    g.position.set(r.x, r.y, r.z);
+    g.scale.setScalar(Math.max(0.0001, r.scale));
+    g.rotation.set(r.tilt - live.look.y * 0.06, r.turn + kit.angle + live.look.x * 0.12, 0);
+
+    tint.copy(LIGHT).lerp(DARK, live.dark);
+    kit.material.color.copy(tint);
+    kit.padMaterial.color.copy(tint);
+    kit.uniforms.uTime.value = stage.reduced ? 0.4 : state.clock.elapsedTime;
+    kit.uniforms.uFlow.value = r.flow;
+  });
+
+  return (
+    <group ref={group}>
+      <mesh geometry={kit.geometry} material={kit.material} frustumCulled={false} />
+      <instancedMesh ref={pads} args={[kit.padGeometry, kit.padMaterial, RIDGES]} frustumCulled={false} />
+    </group>
+  );
+}

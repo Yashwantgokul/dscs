@@ -1,0 +1,204 @@
+import { fingerprint, resample } from "@/lib/mark";
+
+/**
+ * Every shape the ridges can take. A form maps (ridge i, position s along it)
+ * to a point in a box of roughly -1.25..1.25, so any form can become any other.
+ */
+export type FormName =
+  | "fingerprint"
+  | "strata"
+  | "helix"
+  | "shield"
+  | "years"
+  | "mobius"
+  | "summit"
+  | "orbit"
+  | "signal"
+  | "busBroken"
+  | "busFixed";
+
+const print = fingerprint();
+export const RIDGES = print.length;
+export const SAMPLES = 110;
+export const PADS = print.map((r) => r.pad);
+
+export const PLATE_Y = [0.99, 0.33, -0.33, -0.99] as const;
+
+const TAU = Math.PI * 2;
+type V3 = [number, number, number];
+type Form = (i: number, s: number) => V3;
+
+export const hash = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+const smoothstep = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const spow = (v: number, p: number) => Math.sign(v) * Math.abs(v) ** p;
+
+/** Heater-shield outline, t from 0 to 1, starting at the bottom point. */
+function shieldOutline(t: number): [number, number] {
+  const half = t < 0.5 ? t * 2 : (1 - t) * 2;
+  const side = t < 0.5 ? 1 : -1;
+  let x: number, y: number;
+  if (half < 0.72) {
+    const q = half / 0.72;
+    x = 0.95 * Math.sin((q * Math.PI) / 2) ** 0.8;
+    y = -1.15 + 1.95 * q ** 1.35;
+  } else {
+    const q = (half - 0.72) / 0.28;
+    x = 0.95 * (1 - q);
+    y = 0.8 + 0.22 * q ** 1.6;
+  }
+  return [side * x, y];
+}
+
+function bus(i: number, s: number): V3 {
+  const cols = 6;
+  const rows = Math.ceil(RIDGES / cols);
+  const col = i % cols;
+  const row = Math.floor(i / cols);
+  return [(col - (cols - 1) / 2) * 0.23, 1.3 - 2.6 * s, (row - (rows - 1) / 2) * 0.23];
+}
+
+const forms: Record<Exclude<FormName, "fingerprint">, Form> = {
+  // Curriculum in layers, each resting on a wider one.
+  strata(i, s) {
+    const layers = 5;
+    const layer = i % layers;
+    const within = Math.floor(i / layers) / Math.ceil(RIDGES / layers);
+    const size = 1.12 - layer * 0.2;
+    const a = s * TAU + Math.PI / 4;
+    return [
+      size * spow(Math.cos(a), 0.32),
+      -0.82 + layer * 0.4 + within * 0.28,
+      size * spow(Math.sin(a), 0.32),
+    ];
+  },
+  // Two strands, faculty and students, joined by rungs.
+  helix(i, s) {
+    const strands = 10;
+    if (i < strands) {
+      const side = i % 2 ? Math.PI : 0;
+      const lane = (Math.floor(i / 2) - 2) * 0.05;
+      const a = s * TAU * 1.35 + side + lane;
+      return [0.62 * Math.cos(a), -1.25 + 2.5 * s + lane * 0.6, 0.62 * Math.sin(a)];
+    }
+    const h = (i - strands + 0.5) / (RIDGES - strands);
+    const a = h * TAU * 1.35;
+    const r = 0.62 * (1 - 2 * s);
+    return [r * Math.cos(a), -1.25 + 2.5 * h, r * Math.sin(a)];
+  },
+  shield(i, s) {
+    const k = 0.06 + 0.94 * ((i + 1) / RIDGES);
+    const [x, y] = shieldOutline(s);
+    return [x * k, (y + 0.1) * k, 0.42 * (1 - k * k)];
+  },
+  // Four columns, one per year of study, each taller than the last.
+  years(i, s) {
+    const column = i % 4;
+    const n = Math.floor(i / 4) / (Math.ceil(RIDGES / 4) - 1);
+    const height = 0.55 + column * 0.6;
+    const a = s * TAU;
+    return [
+      -1.02 + column * 0.68 + 0.27 * Math.cos(a),
+      -1.12 + n * height,
+      0.27 * Math.sin(a),
+    ];
+  },
+  // One continuous band: each committee hands over to the next.
+  mobius(i, s) {
+    const w = ((i / (RIDGES - 1)) * 2 - 1) * 0.42;
+    const a = s * TAU;
+    const r = 0.86 + w * Math.cos(a / 2);
+    return [r * Math.cos(a), r * Math.sin(a) * 0.98, w * Math.sin(a / 2) * 1.5];
+  },
+  summit(i, s) {
+    const x = s * 2.5 - 1.25;
+    const z = 1 - (i / (RIDGES - 1)) * 2;
+    const g = (cx: number, cz: number, w: number) => Math.exp(-((x - cx) ** 2 + (z - cz) ** 2) / w);
+    const y =
+      1.55 * g(0.28, -0.15, 0.13) +
+      0.62 * g(-0.5, 0.2, 0.09) +
+      0.4 * g(0.8, 0.35, 0.07) +
+      0.03 * Math.sin(x * 9 + z * 6);
+    return [x, -0.72 + y, z];
+  },
+  // Nested orbits, each on its own tilt.
+  orbit(i, s) {
+    const r = 0.22 + (i / (RIDGES - 1)) * 0.98;
+    const a = s * TAU + i;
+    const tilt = i * 0.075;
+    const x = r * Math.cos(a);
+    const z = r * Math.sin(a);
+    return [x, z * Math.sin(tilt), z * Math.cos(tilt)];
+  },
+  // Arcs leaving a single source.
+  signal(i, s) {
+    const band = i % 9;
+    const lean = (Math.floor(i / 9) / Math.max(1, Math.ceil(RIDGES / 9) - 1) - 0.5) * 1.5;
+    const r = 0.16 + band * 0.2;
+    const a = (s - 0.5) * 1.9;
+    const x = r * Math.cos(a);
+    return [-0.8 + x * Math.cos(lean), r * Math.sin(a), x * Math.sin(lean)];
+  },
+  // The request path through an application, intact.
+  busFixed: bus,
+  // The same path with a flaw at the API layer: lines fray and data escapes.
+  busBroken(i, s) {
+    const [x, y, z] = bus(i, s);
+    const below = smoothstep(PLATE_Y[1] + 0.02, PLATE_Y[1] - 0.3, y);
+    if (i % 3 === 0) {
+      const dir = i % 2 ? 1 : -1;
+      const out = Math.max(0, PLATE_Y[1] - y);
+      return [
+        x + dir * out * (0.62 + 0.3 * hash(i)),
+        Math.max(y, PLATE_Y[1] - out * (0.25 + 0.4 * hash(i + 9))),
+        z + out * (hash(i + 4) - 0.35) * 0.8,
+      ];
+    }
+    const settle = 1 - 0.55 * smoothstep(PLATE_Y[1] - 0.3, -1.3, y);
+    return [
+      x + below * settle * 0.26 * Math.sin(y * 7 + i * 2.1),
+      y,
+      z + below * settle * 0.26 * Math.cos(y * 6 + i * 1.3),
+    ];
+  },
+};
+
+const cache = new Map<FormName, Float32Array>();
+
+export function formPositions(name: FormName): Float32Array {
+  const hit = cache.get(name);
+  if (hit) return hit;
+  const data = new Float32Array(RIDGES * SAMPLES * 3);
+  for (let i = 0; i < RIDGES; i++) {
+    const flat = name === "fingerprint" ? resample(print[i].points, SAMPLES) : null;
+    for (let j = 0; j < SAMPLES; j++) {
+      const s = j / (SAMPLES - 1);
+      const p: V3 = flat
+        ? [flat[j][0], flat[j][1], 0]
+        : forms[name as Exclude<FormName, "fingerprint">](i, s);
+      data.set(p, (i * SAMPLES + j) * 3);
+    }
+  }
+  cache.set(name, data);
+  return data;
+}
+
+/** Line weight per form: open shapes carry a heavier line than dense ones. */
+export const FORM_RADIUS: Record<FormName, number> = {
+  fingerprint: 0.021,
+  strata: 0.011,
+  helix: 0.017,
+  shield: 0.0085,
+  years: 0.016,
+  mobius: 0.0095,
+  summit: 0.0085,
+  orbit: 0.008,
+  signal: 0.013,
+  busBroken: 0.011,
+  busFixed: 0.011,
+};
