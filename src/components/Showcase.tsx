@@ -174,9 +174,8 @@ export function PhotoWalk({ event, frames }: { event: Showcase; frames: Frame[] 
                 >
                   <button
                     type="button"
-                    data-cursor="View"
                     disabled={!frame.src}
-                    className="block h-full w-full overflow-hidden rounded-lg disabled:cursor-default"
+                    className="block h-full w-full overflow-hidden rounded-lg"
                     onClick={() => setOpen(i)}
                     onFocus={(e) => e.currentTarget.matches(":focus-visible") && goTo(i)}
                   >
@@ -207,7 +206,7 @@ export function PhotoWalk({ event, frames }: { event: Showcase; frames: Frame[] 
                 const i = frames.indexOf(frame);
                 return (
                   <li key={frame.id} className="mb-5 break-inside-avoid">
-                    <button type="button" data-cursor="View" disabled={!frame.src} className="block w-full overflow-hidden rounded-lg disabled:cursor-default" onClick={() => setOpen(i)}>
+                    <button type="button" disabled={!frame.src} className="block w-full overflow-hidden rounded-lg" onClick={() => setOpen(i)}>
                       <Picture frame={frame} index={i} title={event.title} sizes="(min-width: 80rem) 33vw, (min-width: 40rem) 50vw, 100vw" />
                     </button>
                     {frame.caption && <p className="muted mt-2">{frame.caption}</p>}

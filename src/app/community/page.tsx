@@ -39,7 +39,7 @@ export default function Community() {
         <div>
           {faq.map(([q, a]) => (
             <details key={q} className="group border-t border-black/20 py-5">
-              <summary className="flex cursor-pointer list-none justify-between gap-6 text-xl font-medium">
+              <summary className="flex list-none justify-between gap-6 text-xl font-medium">
                 {q}
                 <span aria-hidden className="transition-transform group-open:rotate-45">+</span>
               </summary>

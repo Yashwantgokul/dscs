@@ -142,7 +142,6 @@ export function TeamSky({ home = false }: { home?: boolean }) {
                 <li key={year + p.role + i} ref={(el) => { sky.cards[i] = el; }} className="sky-seat">
                   <button
                     type="button"
-                    data-cursor="View"
                     onClick={(e) => open(i, e.currentTarget)}
                     onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) sky.focus = i; }}
                     onBlur={() => { sky.focus = -1; }}
@@ -173,7 +172,7 @@ export function TeamSky({ home = false }: { home?: boolean }) {
           <ul className="mt-10 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 xl:grid-cols-4">
             {(home ? people.slice(0, 8) : people).map((p, i) => (
               <li key={year + p.role + i}>
-                <button type="button" data-cursor="View" onClick={(e) => open(i, e.currentTarget)} className="group w-full text-left">
+                <button type="button" onClick={(e) => open(i, e.currentTarget)} className="group w-full text-left">
                   <span className={`relative grid aspect-[4/5] place-items-center overflow-hidden rounded-xl ${cardTone(p)}`}>
                     <Portrait person={p} seed={i + 1} sizes="(min-width: 80rem) 25vw, 50vw" />
                   </span>

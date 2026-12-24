@@ -22,7 +22,7 @@ export function ShowcaseTeaser() {
           config={{ form: "flag", tone: "light", flow: 0.3, ridge: { scale: 1, turn: -0.3 }, scrollTurn: 0.6 }}
         />
       </div>
-      <Link href="/showcase" data-cursor="Open" className="fan mt-14" aria-label={`Open the ${event.title} showcase`}>
+      <Link href="/showcase" className="fan mt-14" aria-label={`Open the ${event.title} showcase`}>
         {frames.slice(0, 3).map((frame, i) => (
           <span key={frame.id} className="fan-photo">
             <Picture frame={frame} index={i} title={event.title} sizes="33vw" />
