@@ -14,7 +14,7 @@ export default function Home() {
     <>
       <Intro />
 
-      <Band tone="studio" className="grid min-h-svh items-center gap-x-6 pt-20 pb-12 lg:grid-cols-[1.25fr_1fr] lg:pt-16">
+      <Band tone="studio" hold={0.7} className="grid min-h-svh items-center gap-x-6 pt-20 pb-12 lg:grid-cols-[1.25fr_1fr] lg:pt-16">
         <div className="order-2 lg:order-1">
           <h1 className="display text-[length:var(--text-display)] uppercase">
             Beyond the known. <br />
@@ -36,11 +36,13 @@ export default function Home() {
             poster="home"
             className="h-[50svh] lg:h-[88svh]"
             config={{
-              form: "fingerprint",
+              // The rings of the next scene, which the logo unravels into.
+              form: "orbit",
+              worn: "release",
+              hold: 0.7,
               tone: "light",
-              ridge: { scale: 1.18, z: -1.6 },
-              scrollTurn: 0.5,
-              sentinel: { scale: 0.82, y: -0.03, turn: -0.12 },
+              ridge: { scale: 1.16, z: -1.6, tilt: 0.2 },
+              sentinel: { scale: 0.92, y: -0.03, turn: -0.12 },
             }}
           />
         </div>
@@ -138,7 +140,7 @@ export default function Home() {
         </Band>
       )}
 
-      <Band tone="studio" className="grid min-h-svh items-center gap-x-10 py-24 lg:grid-cols-[1.25fr_1fr]">
+      <Band tone="studio" hold={0.5} className="grid min-h-svh items-center gap-x-10 py-24 lg:grid-cols-[1.25fr_1fr]">
         <div className="order-2 lg:order-1">
           <h2 className="display text-[length:var(--text-display)] uppercase">
             Your identity. <br />
@@ -153,10 +155,12 @@ export default function Home() {
         <Slot
           className="order-1 h-[50svh] lg:order-2 lg:h-[88vh]"
           config={{
-            form: "fingerprint",
+            form: "orbit",
+            worn: "return",
+            hold: 0.5,
             tone: "light",
-            ridge: { scale: 1.18, z: -1.6 },
-            sentinel: { scale: 0.82, y: -0.03, turn: -0.2, pose: "wave" },
+            ridge: { scale: 1.16, z: -1.6, tilt: 0.2 },
+            sentinel: { scale: 0.92, y: -0.03, turn: -0.2, pose: "wave" },
           }}
         />
       </Band>

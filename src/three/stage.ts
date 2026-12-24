@@ -25,6 +25,13 @@ export type SlotConfig = {
   scrollTurn?: number;
   /** Omit to keep Sentinel out of this scene. */
   sentinel?: { scale?: number; x?: number; y?: number; turn?: number; pose?: Pose };
+  /**
+   * The logo is worn on Sentinel's hoodie here. "release" lets its lines out as the
+   * visitor scrolls away; "return" gathers them back in as the scene arrives.
+   */
+  worn?: "release" | "return";
+  /** Screen heights the section stays put while that happens. Give its Band the same `hold`. */
+  hold?: number;
   /** Light travelling along the ridges, 0 to 1. */
   flow?: number;
   /** This scene is framed by the opening film and outranks the page beneath it. */
@@ -44,6 +51,8 @@ export type SlotEntry = {
   /** Last known placement in world units: x, y, half-size. */
   at: [number, number, number];
   progress: number;
+  /** Top of the zone, in screen heights from the top of the window. */
+  top: number;
 };
 
 export const stage = {

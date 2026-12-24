@@ -42,6 +42,9 @@ One canvas sits behind the text on every page and never unmounts.
 - `src/three/Sentinel.tsx`: the robot, built in code. Poses are in `POSES`.
   The hoodie and its printed logo are in `Hoodie.tsx`; the folding hood is in `hood.ts`, and how
   often it goes up and down is `HOOD` in `Sentinel.tsx`.
+- `src/three/print.ts`: the logo's way off Sentinel's hoodie and back. A scene with `worn: "release"` lets
+  it out as the visitor scrolls, and `worn: "return"` takes it back. `hold` keeps that section in place
+  meanwhile; set the same number on the slot's `config` and on its `Band`.
 - `src/three/opening.ts`: timing of the opening film, "One touch". The camera's path is in `flight.ts`;
   the finger, print, canyons and lights are in `Press.tsx`; the words are in `src/components/Intro.tsx`.
   It plays once per browser; the footer has a replay link.

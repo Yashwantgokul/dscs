@@ -20,11 +20,11 @@ export default function About() {
         title="Cybersecurity, practised."
         lead="DSCS was set up so that students at VIT Chennai have somewhere to do security, not only study it."
         config={{
-          form: "fingerprint",
+          form: "orbit",
+          worn: "release",
           tone: "light",
-          ridge: { scale: 1.15, z: -1.5 },
-          scrollTurn: 0.4,
-          sentinel: { scale: 0.82, y: -0.03, turn: -0.35, pose: "present" },
+          ridge: { scale: 1.16, z: -1.6, tilt: 0.2 },
+          sentinel: { scale: 0.92, y: -0.03, turn: -0.35, pose: "present" },
         }}
       />
       <Band tone="dark" zone={false} className="grid gap-16 py-28 lg:grid-cols-2">

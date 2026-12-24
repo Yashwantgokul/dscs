@@ -40,7 +40,11 @@ export const opening = {
   playing: false,
   t: 0,
   beat: "point" as Beat,
+  /** Seconds since the finished mark set off for Sentinel's hoodie, or -1. */
+  landing: -1,
 };
+/** How long the mark takes to reach the hoodie, and for the ink to settle after. */
+export const LANDING = { flight: 1.5, whole: 2.6 };
 
 export const span = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 export const inOut = (x: number) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
@@ -52,7 +56,13 @@ export const shot = (name: keyof typeof SHOTS) => {
 };
 
 export function startOpening() {
-  Object.assign(opening, { playing: true, t: 0, beat: "point" });
+  Object.assign(opening, { playing: true, t: 0, beat: "point", landing: -1 });
+}
+
+/** The film is over: the page opens while the mark flies to the hoodie. */
+export function landOpening() {
+  opening.playing = false;
+  opening.landing = 0;
 }
 
 export function endOpening() {
@@ -62,6 +72,10 @@ export function endOpening() {
 }
 
 export function advanceOpening(dt: number) {
+  if (opening.landing >= 0) {
+    opening.landing += dt;
+    if (opening.landing > LANDING.whole) opening.landing = -1;
+  }
   if (!opening.playing) return;
   opening.t += dt;
   const beat = CUES.find(([, at]) => opening.t >= at)![0];

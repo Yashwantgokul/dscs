@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Slot } from "./Slot";
 import type { SlotConfig, Tone } from "@/three/stage";
 
@@ -13,15 +13,18 @@ export function Band({
   className = "",
   id,
   zone = true,
+  hold = 0,
 }: {
   tone?: Tone | "studio";
   children: ReactNode;
   className?: string;
   id?: string;
   zone?: boolean;
+  /** Extra screen heights this section stays in place for, while its 3D follows the scroll. */
+  hold?: number;
 }) {
   return (
-    <section id={id} data-zone={zone ? "" : undefined} className={`relative overflow-x-clip ${tone === "dark" ? "on-dark" : "on-light"}`}>
+    <section id={id} data-zone={zone ? "" : undefined} style={hold ? ({ "--hold": hold } as CSSProperties) : undefined} className={`relative overflow-x-clip ${hold ? "hold" : ""} ${tone === "dark" ? "on-dark" : "on-light"}`}>
       <div aria-hidden className={`absolute inset-0 z-0 ${tone === "dark" ? "bg-obsidian" : tone === "studio" ? "studio" : "bg-white"}`} />
       <div className={`relative z-[2] mx-auto max-w-[1680px] px-[var(--gutter)] ${className}`}>{children}</div>
     </section>

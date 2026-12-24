@@ -4,8 +4,18 @@ import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import { live } from "./live";
 import { fly } from "./flight";
-import { advanceOpening, opening, openingFrame } from "./opening";
+import { LANDING, advanceOpening, opening, openingFrame, span } from "./opening";
+import { inkFor } from "./print";
 import { damp, stage, type SlotConfig, type SlotEntry } from "./stage";
+
+/** Where a scene wants the logo: 0 on the hoodie, 1 out in the scene. Follows the scroll. */
+function wanted({ config, top }: SlotEntry) {
+  // Sections are only held on wide screens; see `.hold` in globals.css.
+  const hold = window.innerWidth >= 1024 ? (config.hold ?? 0) : 0;
+  if (config.worn === "release") return stage.reduced ? 0 : span(-top, 0.02, hold ? hold * 0.95 : 0.44);
+  if (config.worn === "return") return stage.reduced ? 0 : span(top, hold ? -hold * 0.85 : 0.06, hold ? 0.25 : 0.5);
+  return 1;
+}
 
 /**
  * Turns page layout into scene state. The slot whose zone crosses the middle
@@ -14,6 +24,7 @@ import { damp, stage, type SlotConfig, type SlotEntry } from "./stage";
  */
 export function Director() {
   const lead = useRef<SlotEntry | null>(null);
+  const settled = useRef(false);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -36,6 +47,7 @@ export function Director() {
         -(rect.top + rect.height / 2 - H / 2) * unit,
         (Math.min(rect.width * 1.03, rect.height) / 2) * unit,
       ];
+      slot.top = zone.top / H;
       slot.progress = Math.min(1, Math.max(0, (H / 2 - zone.top) / Math.max(1, zone.height)));
       const distance = slot.config.opening ? -1 : zone.top > H / 2 ? zone.top - H / 2 : zone.bottom < H / 2 ? H / 2 - zone.bottom : 0;
       if (distance < bestDistance) {
@@ -101,8 +113,18 @@ export function Director() {
 
     live.anything = onScreen;
     live.dark = dark;
-    Object.assign(live.ridge, r);
-    live.ridge.form = opening.playing ? film.form : lead.current!.config.form;
+    // The mark flies to the hoodie from where the film left it.
+    const flying = opening.landing >= 0 && opening.landing < LANDING.flight;
+    if (!flying) Object.assign(live.ridge, r);
+    live.ridge.form = opening.playing ? film.form : flying ? "fingerprint" : lead.current!.config.form;
+
+    const out = opening.playing ? 1 : opening.landing >= 0 ? 0 : wanted(lead.current!);
+    // Trails the scroll just enough to smooth the steps of a mouse wheel.
+    live.out = stage.reduced || opening.landing >= 0 || !settled.current || Math.abs(out - live.out) < 5e-4 ? out : damp(live.out, out, 7, dt);
+    settled.current = stage.revealed;
+    const l = opening.landing;
+    Object.assign(live.print, inkFor(live.out, l));
+    live.print.admire = l >= 0 ? span(l, 0.9, 1.3) * (1 - span(l, 2, 2.6)) : lead.current!.config.worn ? Math.sin(Math.PI * span(live.out, 0, 0.5)) : 0;
     Object.assign(live.plates, { weight: p.weight, x: r.x, y: r.y, scale: r.scale });
     live.sentinel.x = s.x;
     live.sentinel.y = s.y;
@@ -110,7 +132,7 @@ export function Director() {
     if (sentinelScale > 0.01) live.sentinel.scale = s.scale / sentinelScale;
     live.sentinel.present = s.x < exit - 0.05 && onScreen;
     const reacting = stage.reaction.pose && performance.now() < stage.reaction.until;
-    live.sentinel.pose = reacting ? stage.reaction.pose! : (lead.current!.config.sentinel?.pose ?? "idle");
+    live.sentinel.pose = reacting ? stage.reaction.pose! : (lead.current!.config.worn && live.out > 0.12 ? "present" : (lead.current!.config.sentinel?.pose ?? "idle"));
 
     // Without a cursor (touch, or an idle mouse) the gaze wanders on its own.
     const t = state.clock.elapsedTime;

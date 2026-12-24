@@ -2,8 +2,10 @@
 
 import { useMemo, type RefObject } from "react";
 import * as THREE from "three";
+import { RIDGES, SAMPLES, formPositions } from "./forms";
 import { hoodGeometry } from "./hood";
-import { FRONT, loft, noise, normalAt, panel, rim, skin, type Patch, type Surface } from "./surfaces";
+import { INK, chest } from "./print";
+import { FRONT, loft, noise, normalAt, panel, patchUV, rim, skin, type Patch, type Surface } from "./surfaces";
 
 /**
  * Sentinel's hoodie. Every piece is marked as cloth, which tells the opening
@@ -126,6 +128,25 @@ function collarGeometry() {
 const POCKET: Patch = { v: 0.235, ru: 0.125, rv: 0.125, corner: 5, taper: 0.32 };
 const PRINT: Patch = { v: 0.515, ru: 0.102, rv: 0.152, corner: 40 };
 
+/** Work out where each point of the mark is printed, so the 3D lines can lie on the ink. */
+function tracePrint() {
+  const mark = formPositions("fingerprint");
+  const p = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  let printed = 0;
+  let drawn = 0;
+  for (let c = 0; c < RIDGES * SAMPLES; c++) {
+    const a = c * 3;
+    const [u, v] = patchUV(PRINT, -mark[a] * INK, mark[a + 1] * INK);
+    bodyShape(u, v, p).addScaledVector(normalAt(bodyShape, u, v, n), 0.006).toArray(chest.at, a);
+    if (c % SAMPLES) {
+      printed += Math.hypot(chest.at[a] - chest.at[a - 3], chest.at[a + 1] - chest.at[a - 2]);
+      drawn += Math.hypot(mark[a] - mark[a - 3], mark[a + 1] - mark[a - 2]);
+    }
+  }
+  chest.scale = printed / drawn;
+}
+
 /** A cord resting on the front of the hoodie, from under the hood down to its tip. */
 function cord(side: 1 | -1) {
   const points: THREE.Vector3[] = [];
@@ -202,6 +223,7 @@ export function useHoodie(print: THREE.Texture) {
         envMapIntensity: 0.9,
       });
     const cords = [cord(1), cord(-1)];
+    tracePrint();
     return {
       fabric: jersey(fleece(26, 18), 0.6),
       lined: jersey(fleece(20, 14), 0.6, THREE.DoubleSide),
@@ -212,6 +234,9 @@ export function useHoodie(print: THREE.Texture) {
       metal: new THREE.MeshStandardMaterial({ color: "#c9c9c9", metalness: 1, roughness: 0.22 }),
       print: new THREE.MeshStandardMaterial({
         map: print,
+        emissive: "#ffffff",
+        emissiveMap: print,
+        emissiveIntensity: 0,
         transparent: true,
         roughness: 0.7,
         polygonOffset: true,

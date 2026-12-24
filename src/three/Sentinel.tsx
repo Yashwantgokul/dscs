@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { fingerprint, resample } from "@/lib/mark";
+import { INK } from "./print";
 import { HoodieBody, SleeveLower, SleeveUpper, useHoodie, type HoodieKit } from "./Hoodie";
 import { hoodGrip, reach, shapeHood } from "./hood";
 import { live } from "./live";
@@ -77,22 +78,24 @@ const EMBLEM: Patch = { v: 0.6, ru: 0.066, rv: 0.116, corner: 40 };
 
 function emblemTexture(ink: string) {
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 512;
-  const g = canvas.getContext("2d")!;
-  g.translate(256, 256);
-  g.scale(182, -182);
+  canvas.width = canvas.height = 1024;
+  // Kept in ordinary memory, so the logo survives a reset of the graphics driver.
+  const g = canvas.getContext("2d", { willReadFrequently: true })!;
+  g.translate(512, 512);
+  g.scale(512 * INK, -512 * INK);
   g.lineCap = "round";
   g.lineJoin = "round";
   g.strokeStyle = g.fillStyle = ink;
-  g.lineWidth = 0.062;
-  for (const ridge of fingerprint({ rings: 7, inner: 0.09, spacing: 0.118 })) {
-    const pts = resample(ridge.points, 50);
+  // The same drawing and line weight as the 3D ridges, which rise out of this one.
+  g.lineWidth = 0.042;
+  for (const ridge of fingerprint()) {
+    const pts = resample(ridge.points, 110);
     g.beginPath();
     pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
     g.stroke();
     if (ridge.pad) {
       g.beginPath();
-      g.arc(pts[49][0], pts[49][1], 0.058, 0, 7);
+      g.arc(pts[109][0], pts[109][1], 0.044, 0, 7);
       g.fill();
     }
   }
@@ -438,8 +441,13 @@ export function Sentinel() {
       if (!still && !stage.reaction.pose && s.pose === "idle") stage.reaction = { pose: "wave", until: performance.now() + 3200 };
     }
 
+    live.torso = torso.current;
     g.visible = s.present && stage.revealed;
     if (!g.visible) return;
+    // Lifted off, the logo leaves a paler stamp of itself behind.
+    wear.print.color.setScalar(0.3 + 0.7 * live.print.ink);
+    wear.print.emissiveIntensity = 0.45 * live.print.ink + live.print.flash * 0.9;
+    wear.print.opacity = live.print.seen;
     g.position.set(s.x, s.y, 0.4);
     g.scale.setScalar(s.scale);
     g.rotation.y = s.turn;
@@ -502,7 +510,7 @@ export function Sentinel() {
     let holding = 0;
     if (!still && m.whole && m.greeted) {
       if (hood.clock < 0) {
-        const free = HANDS_FREE.includes(s.pose) && performance.now() > stage.reaction.until;
+        const free = HANDS_FREE.includes(s.pose) && performance.now() > stage.reaction.until && !(live.out > 0.01 && live.out < 0.99);
         if (free) hood.rest -= dt;
         if (hood.rest <= 0) hood.clock = 0;
       } else {
@@ -518,7 +526,7 @@ export function Sentinel() {
         }
       }
     }
-    neck.current.rotation.x += holding * 0.12;
+    neck.current.rotation.x += holding * 0.12 + live.print.admire * 0.3;
     neck.current.updateMatrix();
     // The head's movement relative to its rest position, for the cloth to follow.
     hood.neck.copy(neck.current.matrix).multiply(pivot.makeTranslation(-NECK.x, -NECK.y, -NECK.z));

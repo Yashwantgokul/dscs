@@ -6,7 +6,8 @@ import * as THREE from "three";
 import { FORM_RADIUS, PADS, RIDGES, SAMPLES, curl, formPositions, hash } from "./forms";
 import { live } from "./live";
 import { flight } from "./flight";
-import { opening, openingFrame } from "./opening";
+import { LANDING, opening, openingFrame, span } from "./opening";
+import { land, leave, transit } from "./print";
 import { damp, stage } from "./stage";
 
 const SIDES = 7;
@@ -15,6 +16,8 @@ const tint = new THREE.Color();
 const LIGHT = new THREE.Color("#8c8c8c");
 const DARK = new THREE.Color("#f2f2f2");
 const matrix = new THREE.Matrix4();
+const home = new THREE.Matrix4();
+const turning = new THREE.Quaternion();
 
 function buildGeometry() {
   const geometry = new THREE.BufferGeometry();
@@ -47,7 +50,7 @@ function buildGeometry() {
 }
 
 /** Sweep a circle along each centre-line, carrying the frame so tubes never twist. */
-function sweep(geometry: THREE.BufferGeometry, centre: Float32Array, radius: number) {
+function sweep(geometry: THREE.BufferGeometry, centre: Float32Array, radius: number, widths?: Float32Array) {
   const pos = geometry.attributes.position as THREE.BufferAttribute;
   const nor = geometry.attributes.normal as THREE.BufferAttribute;
   const P = pos.array as Float32Array;
@@ -72,7 +75,8 @@ function sweep(geometry: THREE.BufferGeometry, centre: Float32Array, radius: num
       }
       nx /= nl; ny /= nl; nz /= nl;
       const bx = ty * nz - tz * ny, by = tz * nx - tx * nz, bz = tx * ny - ty * nx;
-      const r = j === 0 || j === SAMPLES - 1 ? radius * 0.35 : radius;
+      const thick = widths ? widths[i * SAMPLES + j] : radius;
+      const r = j === 0 || j === SAMPLES - 1 ? thick * 0.35 : thick;
       for (let k = 0; k < SIDES; k++) {
         const ang = (k / SIDES) * Math.PI * 2;
         const ca = Math.cos(ang), sa = Math.sin(ang);
@@ -140,6 +144,8 @@ export function Ridges() {
       angle: 0,
       wheel: 0,
       dirty: true,
+      /** The lines are in world space, on their way to or from the hoodie. */
+      placed: false,
     };
   }, []);
 
@@ -149,7 +155,10 @@ export function Ridges() {
     // The film brings the lines in part-way through.
     const film = opening.playing ? openingFrame() : null;
     const line = film?.line ?? 1;
-    g.visible = stage.revealed && line > 0;
+    const flying = opening.landing >= 0 && opening.landing < LANDING.flight;
+    // On the hoodie the lines are ink, not metal.
+    const worn = !opening.playing && !flying && live.out <= 0;
+    g.visible = stage.revealed && line > 0 && !worn;
     if (!g.visible) {
       kit.dirty = true;
       return;
@@ -184,10 +193,18 @@ export function Ridges() {
     const padTarget = film ? film.gather(0.5) : r.form === "fingerprint" ? 1 : r.form.startsWith("bus") ? 0.7 : 0;
     const pad = snap ? padTarget : damp(kit.pad, padTarget, 4, dt);
 
-    if (moved > 5e-4 || Math.abs(radius - kit.radius) > 1e-5 || Math.abs(pad - kit.pad) > 1e-4 || kit.dirty) {
+    const travelling = !opening.playing && live.torso !== null && (flying || live.out < 1);
+    if (travelling) {
+      // Placed below, once it is known where home is this frame.
       kit.radius = radius;
       kit.pad = pad;
       kit.dirty = false;
+      kit.placed = true;
+    } else if (kit.placed || moved > 5e-4 || Math.abs(radius - kit.radius) > 1e-5 || Math.abs(pad - kit.pad) > 1e-4 || kit.dirty) {
+      kit.radius = radius;
+      kit.pad = pad;
+      kit.dirty = false;
+      kit.placed = false;
       sweep(kit.geometry, current, radius);
       for (let i = 0; i < RIDGES; i++) {
         const e = ((i + 1) * SAMPLES - 1) * 3;
@@ -205,7 +222,7 @@ export function Ridges() {
       kit.angle = turned(kit.angle, r.spin, dt);
       kit.wheel = turned(kit.wheel, r.roll, dt);
     }
-    g.matrixAutoUpdate = !opening.playing;
+    g.matrixAutoUpdate = !opening.playing && !travelling;
     if (opening.playing) {
       g.matrix.copy(flight.matrix);
       g.matrixWorldNeedsUpdate = true;
@@ -213,6 +230,29 @@ export function Ridges() {
     g.position.set(r.x, r.y, r.z);
     g.scale.setScalar(Math.max(0.0001, r.scale));
     g.rotation.set(r.tilt - live.look.y * 0.06, r.turn + kit.angle + live.look.x * 0.12, kit.wheel);
+
+    if (travelling) {
+      const torso = live.torso!;
+      torso.updateWorldMatrix(true, false);
+      home.compose(g.position, turning.setFromEuler(g.rotation), g.scale);
+      if (flying) land(span(opening.landing, 0, LANDING.flight), torso.matrixWorld, live.sentinel.scale, current, home, r.scale, kit.radius);
+      else leave(live.out, torso.matrixWorld, live.sentinel.scale, current, home, r.scale, kit.radius, kit.wheel);
+      sweep(kit.geometry, transit.at, 0, transit.width);
+      const pads_ = flying ? 1 : 1 - span(live.out, 0.25, 0.6);
+      for (let i = 0; i < RIDGES; i++) {
+        const e = (i + 1) * SAMPLES - 1;
+        const size = PADS[i] ? transit.width[e] * 2.1 * pads_ : 0;
+        matrix.makeScale(size, size, size).setPosition(transit.at[e * 3], transit.at[e * 3 + 1], transit.at[e * 3 + 2]);
+        pads.current.setMatrixAt(i, matrix);
+      }
+      pads.current.instanceMatrix.needsUpdate = true;
+      g.matrix.identity();
+      g.matrixWorldNeedsUpdate = true;
+    }
+    // Close to the cloth the lines are still white, like the ink they came from.
+    const glow = !travelling ? 0 : flying ? span(opening.landing, 0.7, 1.4) : 1 - span(live.out, 0.08, 0.36);
+    kit.material.emissive.setScalar(glow * 0.9);
+    kit.padMaterial.emissive.setScalar(glow * 0.9);
 
     tint.copy(LIGHT).lerp(DARK, live.dark);
     kit.material.color.copy(tint);

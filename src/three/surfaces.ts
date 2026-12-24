@@ -122,7 +122,7 @@ export type Patch = {
 };
 
 /** Map a square grid cell to a rounded-rectangle patch on the surface. */
-function patchUV({ v, ru, rv, corner, taper = 0 }: Patch, a: number, b: number): [number, number, number] {
+export function patchUV({ v, ru, rv, corner, taper = 0 }: Patch, a: number, b: number): [number, number, number] {
   // a, b in -1..1; the longer of the two is the ring we are on.
   const ring = Math.max(Math.abs(a), Math.abs(b));
   if (ring < 1e-6) return [FRONT, v, 0];

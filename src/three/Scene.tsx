@@ -1,8 +1,8 @@
 "use client";
 
 import { Environment, Lightformer } from "@react-three/drei";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { Constellation } from "./Constellation";
 import { Director } from "./Director";
@@ -44,9 +44,17 @@ function Renderer() {
 
 /** A photographic studio in greyscale: soft boxes against a dark room, for crisp chrome. */
 function Studio() {
+  // The room is photographed once. If the graphics driver resets, the photograph is lost, so take another.
+  const canvas = useThree((state) => state.gl.domElement);
+  const [take, setTake] = useState(0);
+  useEffect(() => {
+    const again = () => setTake((n) => n + 1);
+    canvas.addEventListener("webglcontextrestored", again);
+    return () => canvas.removeEventListener("webglcontextrestored", again);
+  }, [canvas]);
   return (
     <>
-      <Environment resolution={256} frames={1}>
+      <Environment key={take} resolution={256} frames={1}>
         <color attach="background" args={["#3b3b3b"]} />
         <Lightformer form="rect" intensity={3.2} position={[0, 6, 1]} rotation-x={Math.PI / 2} scale={[9, 6, 1]} />
         <Lightformer form="rect" intensity={2.6} position={[-6, 1.5, 3]} rotation-y={Math.PI / 2.4} scale={[3, 7, 1]} />
@@ -94,11 +102,12 @@ export default function Scene() {
     >
       <Director />
       <Studio />
-      <Ridges />
       <Press />
       <Constellation />
       <Plates />
       <Sentinel />
+      {/* After Sentinel, so lines on the hoodie follow this frame's movement. */}
+      <Ridges />
       <Renderer />
     </Canvas>
   );

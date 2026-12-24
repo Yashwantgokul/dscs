@@ -42,6 +42,23 @@ const lanes = print
   .reduce<number[]>((order, { i }, lane) => ((order[i] = lane), order), []);
 
 const TAU = Math.PI * 2;
+/** The middle of the mark's rings. */
+export const EYE_Y = 0.3;
+/**
+ * Where round each circle of "orbit" a ridge starts, and which way it runs. Matched
+ * to its arc in the print, so the print's arcs simply grow into whole circles.
+ */
+const sweepOf = print.map(({ points }) => {
+  const line = resample(points, SAMPLES);
+  const angle = (j: number) => Math.atan2(line[j][1] - EYE_Y, line[j][0]);
+  // Only the first part of a line that ends in a circuit run is an arc.
+  const mid = Math.round(SAMPLES * 0.25);
+  const turn = angle(mid + 6) - angle(mid - 6);
+  const way = Math.sin(turn) < 0 ? -1 : 1;
+  return { way, start: angle(mid) - way * 0.25 * Math.PI * 2 };
+});
+export const orbitAngle = (i: number, s: number) => sweepOf[i].start + sweepOf[i].way * s * Math.PI * 2;
+
 type V3 = [number, number, number];
 type Form = (i: number, s: number) => V3;
 
@@ -149,7 +166,7 @@ const forms: Record<Exclude<FormName, Printed>, Form> = {
   // Nested orbits, each on its own tilt.
   orbit(i, s) {
     const r = 0.22 + (i / (RIDGES - 1)) * 0.98;
-    const a = s * TAU + i;
+    const a = orbitAngle(i, s);
     const tilt = i * 0.075;
     const x = r * Math.cos(a);
     const z = r * Math.sin(a);

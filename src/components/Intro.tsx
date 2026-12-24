@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Slot } from "./Slot";
-import { endOpening, opening, startOpening, type Beat } from "@/three/opening";
+import { endOpening, landOpening, startOpening, type Beat } from "@/three/opening";
 import { stage, type SlotConfig } from "@/three/stage";
 
 // Also read by the inline script in layout.tsx.
@@ -56,7 +56,7 @@ export function Intro() {
       setBeat(next);
       if (next === "open") {
         // Let the mark leave for the page while the backdrop is still opening.
-        opening.playing = false;
+        landOpening();
         closing = setTimeout(end, IRIS_MS);
       }
     };

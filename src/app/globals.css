@@ -602,6 +602,17 @@
   opacity: 0;
 }
 
+/* A section that stays put while the logo leaves or returns to Sentinel's hoodie. */
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+  html:not(.no-webgl) .hold {
+    min-height: calc((1 + var(--hold)) * 100svh);
+  }
+  html:not(.no-webgl) .hold > :last-child {
+    position: sticky;
+    top: 0;
+  }
+}
+
 .webgl-fallback {
   display: none;
 }

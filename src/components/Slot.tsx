@@ -27,6 +27,7 @@ export function Slot({ config, className = "", poster }: { config: SlotConfig; c
       removed: false,
       at: [0, 0, 1],
       progress: 0.5,
+      top: 0,
     };
     entry.current = slot;
     stage.slots.add(slot);

@@ -24,10 +24,11 @@ export default function Community() {
         title="Find your people."
         lead="Students, faculty, researchers and industry professionals who care about the same problems."
         config={{
-          form: "fingerprint",
+          form: "orbit",
+          worn: "release",
           tone: "light",
-          ridge: { scale: 1.15, z: -1.5 },
-          sentinel: { scale: 0.82, y: -0.03, turn: -0.2, pose: "wave" },
+          ridge: { scale: 1.16, z: -1.6, tilt: 0.2 },
+          sentinel: { scale: 0.92, y: -0.03, turn: -0.2, pose: "wave" },
         }}
       />
       <Band zone={false} className="grid gap-12 py-28 lg:grid-cols-[1fr_1.4fr]">
