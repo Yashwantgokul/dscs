@@ -46,9 +46,9 @@ export default function Home() {
         </div>
       </Band>
 
-      <Partners />
+      <Partners hero />
 
-      <Band className="grid min-h-svh items-center gap-x-10 py-24 lg:grid-cols-[1.25fr_1fr]">
+      <Band className="grid min-h-svh items-center gap-x-10 py-24 lg:grid-cols-[1.25fr_1fr] lg:py-10">
         <div className="order-2 lg:order-1">
           <Heading className="uppercase">A community built on security, knowledge and innovation.</Heading>
           <div className="mt-10 grid max-w-[62rem] gap-x-10 gap-y-6 text-lg md:grid-cols-2">
@@ -63,11 +63,11 @@ export default function Home() {
           </div>
         </div>
         <Slot
-          className="order-1 h-[50svh] lg:order-2 lg:h-[86vh]"
+          className="order-1 h-[50svh] lg:order-2 lg:h-[80svh]"
           config={{
             form: "orbit",
             tone: "light",
-            ridge: { scale: 1.16, z: -0.6, tilt: 0.25, spin: 0.12 },
+            ridge: { scale: 1.16, z: -1.6, tilt: 0.2, roll: 0.12 },
             sentinel: { scale: 0.82, y: -0.03, turn: -0.32, pose: "present" },
           }}
         />

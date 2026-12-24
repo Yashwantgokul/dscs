@@ -14,7 +14,13 @@ export type SlotConfig = {
   form: FormName;
   tone: Tone;
   /** Ridge placement within the slot. Rotation in radians, scale relative to slot. */
-  ridge?: { scale?: number; x?: number; y?: number; z?: number; tilt?: number; turn?: number; spin?: number };
+  ridge?: {
+    scale?: number; x?: number; y?: number; z?: number; tilt?: number; turn?: number;
+    /** Turning on the spot, like a globe. Sweeps through anything standing at its centre. */
+    spin?: number;
+    /** Turning like a wheel. Use this one behind Sentinel, so ridges never pass through it. */
+    roll?: number;
+  };
   /** How far the ridges turn while the zone scrolls past. */
   scrollTurn?: number;
   /** Omit to keep Sentinel out of this scene. */

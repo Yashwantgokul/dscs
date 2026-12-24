@@ -86,6 +86,10 @@ function sweep(geometry: THREE.BufferGeometry, centre: Float32Array, radius: num
   nor.needsUpdate = true;
 }
 
+const TURN = Math.PI * 2;
+const turned = (angle: number, speed: number, dt: number) =>
+  speed > 0.02 ? angle + speed * dt : damp(angle, Math.round(angle / TURN) * TURN, 2.5, dt);
+
 export function Ridges() {
   const group = useRef<THREE.Group>(null);
   const pads = useRef<THREE.InstancedMesh>(null);
@@ -133,6 +137,7 @@ export function Ridges() {
       radius: FORM_RADIUS.fingerprint,
       pad: 1,
       angle: 0,
+      wheel: 0,
       dirty: true,
     };
   }, []);
@@ -184,12 +189,12 @@ export function Ridges() {
     // Place. When a scene stops spinning, settle on the nearest full turn so
     // flat forms such as the fingerprint always come to rest facing forward.
     if (!stage.reduced) {
-      if (r.spin > 0.02) kit.angle += r.spin * dt;
-      else kit.angle = damp(kit.angle, Math.round(kit.angle / (Math.PI * 2)) * Math.PI * 2, 2.5, dt);
+      kit.angle = turned(kit.angle, r.spin, dt);
+      kit.wheel = turned(kit.wheel, r.roll, dt);
     }
     g.position.set(r.x, r.y, r.z);
     g.scale.setScalar(Math.max(0.0001, r.scale));
-    g.rotation.set(r.tilt - live.look.y * 0.06, r.turn + kit.angle + live.look.x * 0.12, 0);
+    g.rotation.set(r.tilt - live.look.y * 0.06, r.turn + kit.angle + live.look.x * 0.12, kit.wheel);
 
     tint.copy(LIGHT).lerp(DARK, live.dark);
     kit.material.color.copy(tint);

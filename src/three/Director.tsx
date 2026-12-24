@@ -59,7 +59,7 @@ export function Director() {
       return;
     }
 
-    const r = { x: 0, y: 0, z: 0, scale: 0, tilt: 0, turn: 0, spin: 0, flow: 0 };
+    const r = { x: 0, y: 0, z: 0, scale: 0, tilt: 0, turn: 0, spin: 0, roll: 0, flow: 0 };
     const p = { weight: 0, x: 0, y: 0, scale: 0 };
     const s = { x: 0, y: 0, scale: 0, turn: 0 };
     let dark = 0;
@@ -84,6 +84,7 @@ export function Director() {
       r.tilt += w * (ridge.tilt ?? 0);
       r.turn += w * ((ridge.turn ?? 0) + (stage.reduced ? 0 : (slot.progress - 0.5) * (c.scrollTurn ?? 0)));
       r.spin += w * (ridge.spin ?? 0);
+      r.roll += w * (ridge.roll ?? 0);
       r.flow += w * (c.flow ?? 0);
       dark += w * (c.tone === "dark" ? 1 : 0);
       if (c.plates) p.weight += w;

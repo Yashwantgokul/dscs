@@ -260,7 +260,7 @@ export type Partner = {
 };
 /**
  * Sponsors and companies DSCS has worked with, shown in the moving strip under
- * the home page hero and above the footer. Only add organisations that have agreed to be listed.
+ * the hero on the home page, and above the footer on the others. Only add organisations that have agreed to be listed.
  */
 export const partners: Partner[] = [];
 /** What the strip says while the list above is empty. */

@@ -34,14 +34,16 @@ function reveal(e: FocusEvent<HTMLElement>) {
 }
 
 /**
- * Sponsors and companies, gliding past above the footer and under the home page hero.
+ * Sponsors and companies, gliding past above the footer, or under the hero on the home page.
  * Until there are any, it carries an invitation instead.
  */
-export function Partners() {
+export function Partners({ hero = false }: { hero?: boolean }) {
   const path = usePathname();
   const title = useId();
   const [paused, setPaused] = useState(false);
   const real = partners.length > 0;
+  // The home page has its own, higher up.
+  if (path === "/" && !hero) return null;
   if (!real && path === "/contact") return null;
 
   const items: Partner[] = real ? partners : invitations.map((name) => ({ name }));
