@@ -14,6 +14,7 @@ export function Band({
   id,
   zone = true,
   hold = 0,
+  backdrop,
 }: {
   tone?: Tone | "studio";
   children: ReactNode;
@@ -22,10 +23,14 @@ export function Band({
   zone?: boolean;
   /** Extra screen heights this section stays in place for, while its 3D follows the scroll. */
   hold?: number;
+  /** Fills the section behind the 3D, over its plain colour. */
+  backdrop?: ReactNode;
 }) {
   return (
     <section id={id} data-zone={zone ? "" : undefined} style={hold ? ({ "--hold": hold } as CSSProperties) : undefined} className={`relative overflow-x-clip ${hold ? "hold" : ""} ${tone === "dark" ? "on-dark" : "on-light"}`}>
-      <div aria-hidden className={`absolute inset-0 z-0 ${tone === "dark" ? "bg-obsidian" : tone === "studio" ? "studio" : "bg-white"}`} />
+      <div aria-hidden className={`absolute inset-0 z-0 overflow-hidden ${tone === "dark" ? "bg-obsidian" : tone === "studio" ? "studio" : "bg-white"}`}>
+        {backdrop}
+      </div>
       <div className={`relative z-[2] mx-auto max-w-[1680px] px-[var(--gutter)] ${className}`}>{children}</div>
     </section>
   );

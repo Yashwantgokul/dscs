@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Band, Button, Heading, PageHero } from "@/components/ui";
+import { Practised } from "@/components/Practised";
+import { Band, Button, Heading } from "@/components/ui";
 import { objectives } from "@/content/site";
 
 export const metadata: Metadata = { title: "About" };
@@ -15,14 +16,13 @@ const structure = [
 export default function About() {
   return (
     <>
-      <PageHero
+      <Practised
         poster="about"
-        title="Cybersecurity, practised."
         lead="DSCS was set up so that students at VIT Chennai have somewhere to do security, not only study it."
         config={{
           form: "orbit",
           worn: "release",
-          tone: "light",
+          tone: "dark",
           ridge: { scale: 1.16, z: -1.6, tilt: 0.2 },
           sentinel: { scale: 0.92, y: -0.03, turn: -0.35, pose: "present" },
         }}

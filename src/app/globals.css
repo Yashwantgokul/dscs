@@ -602,6 +602,42 @@
   opacity: 0;
 }
 
+/* The film behind the About page's headline. */
+.film {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.film-moving {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.film-moving[data-rolling="true"] {
+  opacity: 1;
+}
+.film-shade {
+  position: absolute;
+  inset: 0;
+/* Dark at the top for the menu, on the left for the words, and into the next section below. */
+  background:
+    linear-gradient(180deg, rgb(5 5 5 / 0.85) 0%, transparent 20% 78%, var(--color-obsidian) 100%),
+    linear-gradient(90deg, rgb(5 5 5 / 0.8) 0%, rgb(5 5 5 / 0.6) 40%, rgb(5 5 5 / 0.3) 70%, rgb(5 5 5 / 0.4) 100%);
+}
+/* All four words share one place, so nothing around them moves. */
+.film-words {
+  display: grid;
+}
+.film-words span {
+  grid-area: 1 / 1;
+  clip-path: inset(-10% 0 110% 0);
+  transition: clip-path 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.film-words [data-on="true"] {
+  clip-path: inset(-10% 0 -25% 0);
+}
+
 /* A section that stays put while the logo leaves or returns to Sentinel's hoodie. */
 @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
   html:not(.no-webgl) .hold {
