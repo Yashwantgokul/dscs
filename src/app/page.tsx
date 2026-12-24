@@ -1,6 +1,7 @@
 import { FindTheFlaw } from "@/components/FindTheFlaw";
 import { InitiativeList } from "@/components/InitiativeList";
 import { Intro } from "@/components/Intro";
+import { Partners } from "@/components/Partners";
 import { Pillars } from "@/components/Pillars";
 import { ShowcaseTeaser } from "@/components/ShowcaseTeaser";
 import { Slot } from "@/components/Slot";
@@ -44,6 +45,8 @@ export default function Home() {
           />
         </div>
       </Band>
+
+      <Partners />
 
       <Band className="grid min-h-svh items-center gap-x-10 py-24 lg:grid-cols-[1.25fr_1fr]">
         <div className="order-2 lg:order-1">

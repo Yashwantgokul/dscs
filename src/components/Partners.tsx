@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type FocusEvent } from "react";
+import { useId, useState, type FocusEvent } from "react";
 import { invitations, partners, type Partner } from "@/content/site";
 
 function Name({ partner, copy }: { partner: Partner; copy: boolean }) {
@@ -34,11 +34,12 @@ function reveal(e: FocusEvent<HTMLElement>) {
 }
 
 /**
- * Sponsors and companies, gliding past above the footer. Until there are any, it
- * carries an invitation instead.
+ * Sponsors and companies, gliding past above the footer and under the home page hero.
+ * Until there are any, it carries an invitation instead.
  */
 export function Partners() {
   const path = usePathname();
+  const title = useId();
   const [paused, setPaused] = useState(false);
   const real = partners.length > 0;
   if (!real && path === "/contact") return null;
@@ -49,9 +50,9 @@ export function Partners() {
   const row = Array.from({ length: repeats * 2 }, (_, copy) => items.map((item) => ({ item, copy }))).flat();
 
   return (
-    <section aria-labelledby="partners-title" className="on-light relative z-[3] overflow-x-clip bg-white pt-16 pb-20">
+    <section aria-labelledby={title} className="on-light relative z-[3] overflow-x-clip bg-white pt-16 pb-20">
       <div className="mx-auto flex max-w-[1680px] flex-wrap items-baseline justify-between gap-x-10 gap-y-3 px-[var(--gutter)]">
-        <h2 id="partners-title" className="text-xl font-semibold">
+        <h2 id={title} className="text-xl font-semibold">
           {real ? "Sponsors and companies we have worked with" : "Work with DSCS"}
         </h2>
         <div className="flex gap-8">
