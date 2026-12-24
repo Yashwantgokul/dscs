@@ -19,6 +19,7 @@ export type FormName =
   | "flag"
   | "tunnel"
   | "scatter"
+  | "traces"
   | "dust";
 
 const print = fingerprint();
@@ -27,6 +28,18 @@ export const SAMPLES = 110;
 export const PADS = print.map((r) => r.pad);
 
 export const PLATE_Y = [0.99, 0.33, -0.33, -0.99] as const;
+
+/** Distance between neighbouring ridges of the print in the opening film. */
+export const PITCH = 0.083;
+/** Where its circuit lines step sideways at 45 degrees: [y, how far]. */
+export const KNEES = [[-1.0, 0.16], [-0.42, -0.2], [0.34, 0.24], [0.95, -0.14]] as const;
+export const bend = (y: number) =>
+  KNEES.reduce((x, [at, by]) => x + by * Math.min(1, Math.max(0, (y - at) / Math.abs(by))), 0);
+/** Ridges in order from left to right, so lines hardly cross when they gather into the print. */
+const lanes = print
+  .map(({ points, pad }, i) => ({ i, x: pad ? points[points.length - 1][0] : points.reduce((sum, p) => sum + p[0], 0) / points.length }))
+  .sort((a, b) => a.x - b.x)
+  .reduce<number[]>((order, { i }, lane) => ((order[i] = lane), order), []);
 
 const TAU = Math.PI * 2;
 type V3 = [number, number, number];
@@ -183,6 +196,15 @@ const forms: Record<Exclude<FormName, Printed>, Form> = {
       r * 0.7 * flat * Math.sin(a) + length * 0.6 * Math.sin(lean * 2),
     ];
   },
+  // Parallel circuit lines, lying exactly on the straightened ridges of the opening film.
+  traces(i, s) {
+    // Lines that end in the rings stop short, so only circuit runs reach the bottom.
+    // They also run whichever way their arc does, so none has to turn right round.
+    const { points, pad } = print[i];
+    const along = pad || points[0][1] > points[points.length - 1][1] ? s : 1 - s;
+    const y = 1.6 - (pad ? 3.2 : 1.7) * along;
+    return [(lanes[i] - RIDGES / 2) * PITCH + bend(y), y, 0.066];
+  },
   // The request path through an application, intact.
   busFixed: bus,
   // The same path with a flaw at the API layer: lines fray and data escapes.
@@ -227,6 +249,68 @@ export function formPositions(name: FormName): Float32Array {
   return data;
 }
 
+/** One line of a flat form, as the direction and length of each step along it. */
+function steps(form: Float32Array, i: number) {
+  const angle = new Float32Array(SAMPLES - 1);
+  const length = new Float32Array(SAMPLES - 1);
+  for (let j = 0; j < SAMPLES - 1; j++) {
+    const a = (i * SAMPLES + j) * 3;
+    const dx = form[a + 3] - form[a];
+    const dy = form[a + 4] - form[a + 1];
+    length[j] = Math.hypot(dx, dy);
+    angle[j] = Math.atan2(dy, dx);
+    // Keep turning the same way instead of jumping at half a turn.
+    if (j) angle[j] += TAU * Math.round((angle[j - 1] - angle[j]) / TAU);
+  }
+  return { angle, length };
+}
+
+type Curl = { from: ReturnType<typeof steps>; to: ReturnType<typeof steps>; hold: number };
+let curls: Curl[] | null = null;
+
+/**
+ * Line `i` part-way from "traces" to the print, written into `out`. It bends into
+ * shape around a fixed point, the way a wire would, so neighbours stay apart.
+ */
+export function curl(i: number, amount: number, out: Float32Array) {
+  const traces = formPositions("traces");
+  const mark = formPositions("fingerprint");
+  curls ??= print.map((_, n) => {
+    const from = steps(traces, n);
+    const to = steps(mark, n);
+    const hold = PADS[n] ? SAMPLES - 1 : SAMPLES >> 1;
+    const h = Math.min(hold, SAMPLES - 2);
+    const whole = TAU * Math.round((from.angle[h] - to.angle[h]) / TAU);
+    for (let j = 0; j < to.angle.length; j++) to.angle[j] += whole;
+    return { from, to, hold };
+  });
+  const { from, to, hold } = curls[i];
+  const mix = (a: number, b: number) => a + (b - a) * amount;
+  const base = i * SAMPLES * 3;
+  const put = (j: number, x: number, y: number) => {
+    const at = base + j * 3;
+    out[at] = x;
+    out[at + 1] = y;
+    out[at + 2] = mix(traces[at + 2], mark[at + 2]);
+  };
+  const h = base + hold * 3;
+  const x0 = mix(traces[h], mark[h]);
+  const y0 = mix(traces[h + 1], mark[h + 1]);
+  put(hold, x0, y0);
+  for (const way of [-1, 1]) {
+    let x = x0;
+    let y = y0;
+    for (let j = hold + way; j >= 0 && j < SAMPLES; j += way) {
+      const n = way > 0 ? j - 1 : j;
+      const a = mix(from.angle[n], to.angle[n]);
+      const l = mix(from.length[n], to.length[n]) * way;
+      x += Math.cos(a) * l;
+      y += Math.sin(a) * l;
+      put(j, x, y);
+    }
+  }
+}
+
 /** Line weight per form: open shapes carry a heavier line than dense ones. */
 export const FORM_RADIUS: Record<FormName, number> = {
   fingerprint: 0.021,
@@ -243,5 +327,6 @@ export const FORM_RADIUS: Record<FormName, number> = {
   flag: 0.0125,
   tunnel: 0.0085,
   scatter: 0.0075,
+  traces: 0.009,
   dust: 0,
 };

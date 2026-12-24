@@ -8,12 +8,12 @@ import { stage, type SlotConfig } from "@/three/stage";
 // Also read by the inline script in layout.tsx.
 const KEY = "dscs-opening-seen";
 const IRIS_MS = 1150;
-const scene: SlotConfig = { form: "scatter", tone: "dark", flow: 0.7, opening: true };
+const scene: SlotConfig = { form: "fingerprint", tone: "dark", flow: 0.7, opening: true };
 
 /**
- * The opening. Sentinel comes apart from a single point, reassembles, wakes up,
- * and the black falls away to the page. This component holds the words and the
- * backdrop; the film itself is timed in three/opening.ts.
+ * The opening. A touch on dark glass becomes a landscape, then a circuit, then
+ * the DSCS mark, and the black falls away to the page. This component holds the
+ * words and the backdrop; the film itself is timed in three/opening.ts.
  */
 export function Intro() {
   const [gone, setGone] = useState(stage.revealed);
@@ -55,7 +55,7 @@ export function Intro() {
       const next = (e as CustomEvent<Beat>).detail;
       setBeat(next);
       if (next === "open") {
-        // Let Sentinel leave for the page while the backdrop is still opening.
+        // Let the mark leave for the page while the backdrop is still opening.
         opening.playing = false;
         closing = setTimeout(end, IRIS_MS);
       }
@@ -64,7 +64,7 @@ export function Intro() {
     if (stage.ready) play();
     else window.addEventListener("stage:ready", play, { once: true });
     // Never hold the page hostage to a slow GPU or a failed download.
-    const giveUp = setTimeout(end, 16000);
+    const giveUp = setTimeout(end, 18000);
 
     const gestures = ["keydown", "wheel", "touchmove"] as const;
     gestures.forEach((name) => window.addEventListener(name, end, { once: true, passive: true }));

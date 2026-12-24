@@ -3,9 +3,10 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import { FORM_RADIUS, PADS, RIDGES, SAMPLES, formPositions, hash } from "./forms";
+import { FORM_RADIUS, PADS, RIDGES, SAMPLES, curl, formPositions, hash } from "./forms";
 import { live } from "./live";
-import { opening } from "./opening";
+import { flight } from "./flight";
+import { opening, openingFrame } from "./opening";
 import { damp, stage } from "./stage";
 
 const SIDES = 7;
@@ -132,7 +133,7 @@ export function Ridges() {
       geometry: buildGeometry(),
       padMaterial: new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.16, envMapIntensity: 1.2 }),
       padGeometry: new THREE.SphereGeometry(1, 20, 14),
-      current: Float32Array.from(formPositions("fingerprint")),
+      current: live.lines,
       rates: Float32Array.from({ length: RIDGES }, (_, i) => 2.4 + 2.6 * hash(i + 3)),
       radius: FORM_RADIUS.fingerprint,
       pad: 1,
@@ -145,8 +146,14 @@ export function Ridges() {
   useFrame((state, delta) => {
     const g = group.current;
     if (!g || !pads.current) return;
-    g.visible = stage.revealed;
-    if (!g.visible) return;
+    // The film brings the lines in part-way through.
+    const film = opening.playing ? openingFrame() : null;
+    const line = film?.line ?? 1;
+    g.visible = stage.revealed && line > 0;
+    if (!g.visible) {
+      kit.dirty = true;
+      return;
+    }
     // Arrive already in shape, matching the still image this replaces.
     const snap = stage.reduced || kit.dirty;
     const dt = Math.min(delta, 0.05);
@@ -156,19 +163,25 @@ export function Ridges() {
     const target = formPositions(r.form);
     const { current, rates } = kit;
     let moved = 0;
-    // The film starts from a single point.
-    if (opening.playing && opening.t < 0.06) current.fill(0);
     for (let i = 0; i < RIDGES; i++) {
       const ease = snap ? 1 : 1 - Math.exp(-rates[i] * dt);
       const end = (i + 1) * SAMPLES * 3;
+      if (film) {
+        // Timed exactly, so the lines curl up together instead of tangling.
+        curl(i, film.gather(i / (RIDGES - 1)), current);
+        moved = 1;
+        continue;
+      }
       for (let j = i * SAMPLES * 3; j < end; j++) {
         const d = target[j] - current[j];
         current[j] += d * ease;
         moved = Math.max(moved, Math.abs(d));
       }
     }
-    const radius = snap ? FORM_RADIUS[r.form] : damp(kit.radius, FORM_RADIUS[r.form], 3, dt);
-    const padTarget = r.form === "fingerprint" ? 1 : r.form.startsWith("bus") ? 0.7 : 0;
+    const radius = film
+      ? line * (FORM_RADIUS.traces + (FORM_RADIUS.fingerprint - FORM_RADIUS.traces) * film.gather(0.5))
+      : snap ? FORM_RADIUS[r.form] : damp(kit.radius, FORM_RADIUS[r.form], 3, dt);
+    const padTarget = film ? film.gather(0.5) : r.form === "fingerprint" ? 1 : r.form.startsWith("bus") ? 0.7 : 0;
     const pad = snap ? padTarget : damp(kit.pad, padTarget, 4, dt);
 
     if (moved > 5e-4 || Math.abs(radius - kit.radius) > 1e-5 || Math.abs(pad - kit.pad) > 1e-4 || kit.dirty) {
@@ -191,6 +204,11 @@ export function Ridges() {
     if (!stage.reduced) {
       kit.angle = turned(kit.angle, r.spin, dt);
       kit.wheel = turned(kit.wheel, r.roll, dt);
+    }
+    g.matrixAutoUpdate = !opening.playing;
+    if (opening.playing) {
+      g.matrix.copy(flight.matrix);
+      g.matrixWorldNeedsUpdate = true;
     }
     g.position.set(r.x, r.y, r.z);
     g.scale.setScalar(Math.max(0.0001, r.scale));

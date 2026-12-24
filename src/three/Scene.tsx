@@ -8,6 +8,7 @@ import { Constellation } from "./Constellation";
 import { Director } from "./Director";
 import { live } from "./live";
 import { Plates } from "./Plates";
+import { Press } from "./Press";
 import { Ridges } from "./Ridges";
 import { Sentinel } from "./Sentinel";
 import { stage } from "./stage";
@@ -85,7 +86,7 @@ export default function Scene() {
     <Canvas
       className="stage-canvas"
       style={{ position: "fixed", inset: 0, pointerEvents: "none" }}
-      camera={{ position: [0, 0, 12], fov: 24, near: 1, far: 40 }}
+      camera={{ position: [0, 0, 12], fov: 24, near: 1, far: 90 }}
       dpr={[1.25, 1.75]}
       shadows={{ type: THREE.PCFShadowMap }}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.0 }}
@@ -94,6 +95,7 @@ export default function Scene() {
       <Director />
       <Studio />
       <Ridges />
+      <Press />
       <Constellation />
       <Plates />
       <Sentinel />

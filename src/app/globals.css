@@ -486,12 +486,9 @@
   animation: point 1.4s ease-in-out infinite alternate;
 }
 .intro:not([data-beat="point"]) .intro-point {
-  scale: 26;
   opacity: 0;
   animation: none;
-  transition:
-    scale 0.55s cubic-bezier(0.1, 0.8, 0.2, 1),
-    opacity 0.55s;
+  transition: opacity 0.5s;
 }
 .intro-title {
   position: absolute;
@@ -500,7 +497,7 @@
   translate: 0 -50%;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  /* Sentinel is sized by height, so the space left for the figure is too. */
+  /* The mark is sized by height, so the space left for the figure is too. */
   column-gap: 62svh;
   row-gap: 0.1em;
   padding-inline: var(--gutter);
@@ -521,7 +518,7 @@
   color: #8a8a8a;
   transition-delay: 0.45s;
 }
-.intro:is([data-beat="title"], [data-beat="awake"], [data-beat="open"]) .intro-title span {
+.intro:is([data-beat="title"], [data-beat="name"], [data-beat="open"]) .intro-title span {
   clip-path: inset(-10% 0 -10% 0);
   translate: 0 0;
 }
@@ -535,10 +532,10 @@
   opacity: 0;
   transition: opacity 0.7s 0.5s;
 }
-.intro[data-beat="awake"] .intro-name {
+.intro[data-beat="name"] .intro-name {
   opacity: 1;
 }
-/* No room beside Sentinel on tall screens, so the line goes overhead. */
+/* No room beside the mark on tall screens, so the line goes overhead. */
 @media (max-aspect-ratio: 4/3) {
   .intro-title {
     top: 9svh;
@@ -549,7 +546,7 @@
     font-size: 7.4vw;
   }
 }
-/* Tablets: Sentinel fills the width, so stand lower and move the name on top. */
+/* Tablets: the mark fills the width, so sit lower and move the name on top. */
 @media (min-aspect-ratio: 6/10) and (max-aspect-ratio: 4/3) {
   .intro-slot {
     margin-top: 26svh;
