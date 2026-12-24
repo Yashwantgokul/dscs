@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Band, Button, Heading, PageHero } from "@/components/ui";
+import { FilmHero } from "@/components/Film";
+import { Band, Button, Heading } from "@/components/ui";
 import { highlights, show } from "@/content/site";
 
 export const metadata: Metadata = { title: "Community" };
@@ -19,14 +20,15 @@ const faq = [
 export default function Community() {
   return (
     <>
-      <PageHero
+      <FilmHero
+        film="people"
         poster="community"
         title="Find your people."
         lead="Students, faculty, researchers and industry professionals who care about the same problems."
         config={{
           form: "orbit",
           worn: "release",
-          tone: "light",
+          tone: "dark",
           ridge: { scale: 1.16, z: -1.6, tilt: 0.2 },
           sentinel: { scale: 0.92, y: -0.03, turn: -0.2, pose: "wave" },
         }}

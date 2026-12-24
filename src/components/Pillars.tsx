@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pillars } from "@/content/site";
+import { Film, FilmToggle } from "./Film";
 import { Slot } from "./Slot";
+import { Band, Heading } from "./ui";
 import type { SlotConfig } from "@/three/stage";
 
 const view: Record<string, Partial<NonNullable<SlotConfig["ridge"]>>> = {
@@ -42,25 +44,42 @@ export function Pillars() {
   }, []);
 
   return (
-    <div className="grid gap-x-10 lg:grid-cols-[1fr_1.1fr]">
-      <ol className="lg:pt-[12vh] lg:pb-[24vh]">
-        {pillars.map((pillar, i) => (
-          <li
-            key={pillar.title}
-            ref={(el) => { items.current[i] = el; }}
-            data-zone
-            data-active={active === i}
-            className="pillar flex flex-col justify-center py-10 lg:min-h-[64vh] lg:py-0"
-          >
-            <Slot config={configs[i]} className="h-[46svh] lg:hidden" />
-            <h3 className="display text-[clamp(1.9rem,3.6vw,3.75rem)]">{pillar.title}</h3>
-            <p className="lead mt-5">{pillar.text}</p>
-          </li>
-        ))}
-      </ol>
-      <div className="hidden lg:block">
-        <Slot config={config} className="sticky top-[12vh] h-[76vh]" />
+    <Band
+      tone="dark"
+      className="py-24 lg:pt-32 lg:pb-0"
+      backdrop={
+        <div className="pillar-films hidden lg:block">
+          {pillars.map((pillar, i) => (
+            <div key={pillar.title} className="pillar-film" data-on={active === i}>
+              <Film src={`/film/${pillar.film}.mp4`} active={active === i} wide />
+            </div>
+          ))}
+          <span className="film-shade" />
+        </div>
+      }
+    >
+      <Heading>Six pillars hold the society up.</Heading>
+      <FilmToggle wide className="mt-6 text-sm" />
+      <div className="grid gap-x-10 lg:grid-cols-[1fr_1.1fr]">
+        <ol className="lg:pt-[12vh] lg:pb-[24vh]">
+          {pillars.map((pillar, i) => (
+            <li
+              key={pillar.title}
+              ref={(el) => { items.current[i] = el; }}
+              data-zone
+              data-active={active === i}
+              className="pillar flex flex-col justify-center py-10 lg:min-h-[64vh] lg:py-0"
+            >
+              <Slot config={configs[i]} className="h-[46svh] lg:hidden" />
+              <h3 className="display text-[clamp(1.9rem,3.6vw,3.75rem)]">{pillar.title}</h3>
+              <p className="lead mt-5">{pillar.text}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="hidden lg:block">
+          <Slot config={config} className="sticky top-[12vh] h-[76vh]" />
+        </div>
       </div>
-    </div>
+    </Band>
   );
 }

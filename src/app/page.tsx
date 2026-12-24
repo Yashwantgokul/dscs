@@ -95,10 +95,7 @@ export default function Home() {
         </Band>
       )}
 
-      <Band tone="dark" className="py-24 lg:pt-32 lg:pb-0" zone>
-        <Heading>Six pillars hold the society up.</Heading>
-        <Pillars />
-      </Band>
+      <Pillars />
 
       <Band tone="studio" className="grid min-h-svh items-center gap-x-10 py-24 lg:grid-cols-[1fr_1fr]">
         <div className="order-2 lg:order-1">

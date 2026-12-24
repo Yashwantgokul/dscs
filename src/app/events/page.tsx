@@ -24,6 +24,9 @@ function EventRow({ event, past }: { event: SocietyEvent; past?: boolean }) {
       <div>
         <p>{event.text}</p>
         <p className="muted mt-2">Open to: {event.eligibility}</p>
+        {past && event.recap && (
+          <video src={event.recap} controls playsInline preload="metadata" aria-label={`Film of ${event.title}`} className="mt-6 aspect-video w-full rounded-lg bg-obsidian" />
+        )}
       </div>
       <div>
         {past ? (

@@ -28,7 +28,7 @@ export function Band({
 }) {
   return (
     <section id={id} data-zone={zone ? "" : undefined} style={hold ? ({ "--hold": hold } as CSSProperties) : undefined} className={`relative overflow-x-clip ${hold ? "hold" : ""} ${tone === "dark" ? "on-dark" : "on-light"}`}>
-      <div aria-hidden className={`absolute inset-0 z-0 overflow-hidden ${tone === "dark" ? "bg-obsidian" : tone === "studio" ? "studio" : "bg-white"}`}>
+      <div aria-hidden className={`absolute inset-0 z-0 overflow-clip ${tone === "dark" ? "bg-obsidian" : tone === "studio" ? "studio" : "bg-white"}`}>
         {backdrop}
       </div>
       <div className={`relative z-[2] mx-auto max-w-[1680px] px-[var(--gutter)] ${className}`}>{children}</div>

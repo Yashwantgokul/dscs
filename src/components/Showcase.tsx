@@ -4,11 +4,12 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { Showcase } from "@/content/site";
 import type { SlotConfig } from "@/three/stage";
+import { Film, FilmToggle } from "./Film";
 import { Print } from "./Print";
 import { Slot } from "./Slot";
 
-/** A place in the walk. Without a photo it holds a fingerprint. */
-export type Frame = { id: string; src?: string; width: number; height: number; caption?: string };
+/** A place in the walk. Without a photo or a clip it holds a fingerprint. */
+export type Frame = { id: string; src?: string; video?: string; width: number; height: number; caption?: string };
 
 const tunnel: SlotConfig = { form: "tunnel", tone: "dark", flow: 1, ridge: { scale: 1 } };
 
@@ -23,11 +24,21 @@ const linger = (t: number) => {
   return i + (f < 0.5 ? 4 * f ** 3 : 1 - 4 * (1 - f) ** 3);
 };
 
-export function Picture({ frame, index, title, sizes, eager }: { frame: Frame; index: number; title: string; sizes: string; eager?: boolean }) {
+export function Picture({ frame, index, title, sizes, eager, play = true }: { frame: Frame; index: number; title: string; sizes: string; eager?: boolean; play?: boolean }) {
+  const alt = frame.caption ?? `${frame.video ? "Clip" : "Photo"} ${index + 1} from ${title}`;
+  if (frame.video) {
+    return (
+      <span className="relative block h-full w-full bg-carbon" style={{ aspectRatio: frame.width / frame.height }}>
+        <Film src={frame.video} poster={frame.src} alt={frame.src ? alt : ""} active={play} />
+        {/* An edge, so dark clips do not melt into the dark around them. */}
+        <span className="absolute inset-0 rounded-lg shadow-[inset_0_0_0_1px_rgb(255_255_255/0.3)]" />
+      </span>
+    );
+  }
   return frame.src ? (
     <Image
       src={frame.src}
-      alt={frame.caption ?? `Photo ${index + 1} from ${title}`}
+      alt={alt}
       width={frame.width}
       height={frame.height}
       sizes={sizes}
@@ -179,7 +190,7 @@ export function PhotoWalk({ event, frames }: { event: Showcase; frames: Frame[] 
                     onClick={() => setOpen(i)}
                     onFocus={(e) => e.currentTarget.matches(":focus-visible") && goTo(i)}
                   >
-                    <Picture frame={frame} index={i} title={event.title} sizes="(min-width: 64rem) 56vw, 84vw" eager={i < 2} />
+                    <Picture frame={frame} index={i} title={event.title} sizes="(min-width: 64rem) 56vw, 84vw" eager={i < 2} play={active === i} />
                   </button>
                   <span aria-hidden className="walk-shade" />
                 </li>
@@ -190,7 +201,10 @@ export function PhotoWalk({ event, frames }: { event: Showcase; frames: Frame[] 
                 {walk[active]?.caption && <span className="block text-lg font-semibold">{walk[active].caption}</span>}
                 <span className="muted">{real ? `${active + 1} of ${n}` : "Photos coming soon"}</span>
               </p>
-              {real && toggle}
+              <div className="flex gap-7">
+                {walk.some((frame) => frame.video) && <FilmToggle />}
+                {real && toggle}
+              </div>
             </div>
           </div>
         </div>
@@ -200,7 +214,12 @@ export function PhotoWalk({ event, frames }: { event: Showcase; frames: Frame[] 
         <div className="relative">
           <div aria-hidden className="absolute inset-0 z-0 bg-obsidian" />
           <div className="relative z-[2] mx-auto max-w-[1680px] px-[var(--gutter)] py-24">
-            {able && !walking && <div className="mb-8">{toggle}</div>}
+            {!walking && (
+              <div className="mb-8 flex gap-7">
+                {able && toggle}
+                {grid.some((frame) => frame.video) && <FilmToggle />}
+              </div>
+            )}
             <ul className="columns-1 gap-5 sm:columns-2 xl:columns-3">
               {grid.map((frame) => {
                 const i = frames.indexOf(frame);
@@ -232,7 +251,9 @@ export function PhotoWalk({ event, frames }: { event: Showcase; frames: Frame[] 
         {open !== null && (
           <>
             <div className="viewer-photo" onClick={(e) => e.target === e.currentTarget && viewer.current?.close()}>
-              {frames[open].src && (
+              {frames[open].video ? (
+                <video key={frames[open].id} src={frames[open].video} poster={frames[open].src} controls autoPlay muted loop playsInline className="absolute inset-0 h-full w-full object-contain" />
+              ) : frames[open].src && (
                 <Image key={frames[open].id} src={frames[open].src} alt={frames[open].caption ?? `Photo ${open + 1} from ${event.title}`} fill sizes="100vw" className="pointer-events-none object-contain" />
               )}
             </div>

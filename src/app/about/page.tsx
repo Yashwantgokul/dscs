@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Practised } from "@/components/Practised";
+import { FilmHero } from "@/components/Film";
 import { Band, Button, Heading } from "@/components/ui";
 import { objectives } from "@/content/site";
 
@@ -16,7 +16,10 @@ const structure = [
 export default function About() {
   return (
     <>
-      <Practised
+      <FilmHero
+        film="practised"
+        title="Cybersecurity,"
+        endings={["studied.", "broken.", "fixed.", "practised."]}
         poster="about"
         lead="DSCS was set up so that students at VIT Chennai have somewhere to do security, not only study it."
         config={{

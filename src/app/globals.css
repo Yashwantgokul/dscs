@@ -249,13 +249,15 @@
     will-change: transform, opacity;
   }
   /* Grey in the distance, in colour once you arrive. */
-  .walk-stop img,
-  .fan img {
+  .walk-stop :is(img, video),
+  .fan :is(img, video) {
     filter: grayscale(1);
-    transition: filter 0.7s;
+    transition:
+      filter 0.7s,
+      opacity 0.6s;
   }
-  .walk-stop[data-active] img,
-  .fan:is(:hover, :focus-visible) img {
+  .walk-stop[data-active] :is(img, video),
+  .fan:is(:hover, :focus-visible) :is(img, video) {
     filter: grayscale(0);
   }
   .walk-shade {
@@ -293,6 +295,8 @@
     aspect-ratio: 3 / 2;
     overflow: hidden;
     border-radius: 0.5rem;
+    /* A playing video ignores the rounding above while the card is turned in 3D. */
+    clip-path: inset(0 round 0.5rem);
     transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .fan-photo:first-child {
@@ -602,19 +606,39 @@
   opacity: 0;
 }
 
-/* The film behind the About page's headline. */
+/* A silent loop lying exactly over its own still. See Film.tsx. */
 .film {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.film :is(img, video) {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.film-moving {
+.film video {
   opacity: 0;
   transition: opacity 0.6s;
 }
-.film-moving[data-rolling="true"] {
+.film video[data-rolling="true"] {
+  opacity: 1;
+}
+/* Behind the pillars, one film per pillar. The stack stays on screen while they scroll past. */
+.pillar-films {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+.pillar-films > .pillar-film {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+.pillar-films > [data-on="true"] {
   opacity: 1;
 }
 .film-shade {

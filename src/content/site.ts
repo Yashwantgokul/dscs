@@ -28,6 +28,8 @@ export type SocietyEvent = {
   eligibility: string;
   registration?: { status: "open" | "closed" | "soon"; href?: string };
   report?: string;
+  /** A short film of the event, shown once it is over: a file in public/recaps, written as "/recaps/name.mp4". */
+  recap?: string;
 };
 /**
  * While this list is empty the Events page and every link to it stay off the site.
@@ -45,7 +47,7 @@ export const show: { initiatives: boolean } = {
 };
 
 export type Showcase = {
-  /** Also the folder name: photos go in photos/<slug>, then run `npm run photos`. */
+  /** Also the folder name: photos and short clips go in photos/<slug>, then run `npm run photos`. */
   slug: string;
   title: string;
   text: string;
@@ -66,16 +68,20 @@ export const showcase: Showcase[] = [
   },
 ];
 
-type Photo = { id: string; src: string; width: number; height: number };
+/** A clip has a `video`; its `src` is the still shown before it plays. */
+type Photo = { id: string; src: string; width: number; height: number; video?: string };
 const photosOf = (slug: string) => (photos as Record<string, Photo[]>)[slug] ?? [];
 export const hasShowcase = showcase.length > 0;
 
-/** Until an event has photos, its frames hold fingerprints and the page says photos are coming. */
+/** Until an event has photos, its frames hold fingerprints and films of Sentinel, and the page says photos are coming. */
 export function framesOf(event: Showcase) {
   const real = photosOf(event.slug);
   if (real.length) return { real: true, frames: real.map((photo) => ({ ...photo, caption: event.captions?.[photo.id] })) };
-  const shapes = [[3, 2], [3, 2], [2, 3], [3, 2], [3, 2], [2, 3]];
-  return { real: false, frames: shapes.map(([width, height], i) => ({ id: `blank-${i}`, src: undefined, width, height, caption: undefined })) };
+  const blanks: [number, number, string?][] = [[3, 2], [3, 2, "typing"], [2, 3], [3, 2, "together"], [3, 2, "bump"], [2, 3]];
+  return {
+    real: false,
+    frames: blanks.map(([width, height, film], i) => ({ id: `blank-${i}`, src: undefined, width, height, caption: undefined, video: film && `/film/${film}.mp4` })),
+  };
 }
 
 export const nav = [
@@ -90,36 +96,43 @@ export const nav = [
   { href: "/contact", label: "Contact", note: "Collaborations and enquiries" },
 ];
 
-export const pillars: { title: string; text: string; form: FormName }[] = [
+/** `film` is the loop behind each one, a file in public/film. */
+export const pillars: { title: string; text: string; form: FormName; film: string }[] = [
   {
     title: "Academic foundation",
     text: "Cybersecurity learning that follows the curriculum, each layer resting on the one before it.",
     form: "strata",
+    film: "typing",
   },
   {
     title: "Faculty partnership",
     text: "Mentorship and academic guidance, with faculty and students working on the same problems.",
     form: "helix",
+    film: "together",
   },
   {
     title: "Build and defend",
     text: "Secure software development. Members learn to write the system and to protect it.",
     form: "shield",
+    film: "code",
   },
   {
     title: "Programme focused",
     text: "Learning across academic years, so there is a next step whichever year you are in.",
     form: "years",
+    film: "people",
   },
   {
     title: "Continuity",
     text: "Leadership and knowledge are handed over, so each committee starts where the last one finished.",
     form: "mobius",
+    film: "bump",
   },
   {
     title: "Measurable outcomes",
     text: "Projects, research and achievements that can be pointed to, not just hours attended.",
     form: "summit",
+    film: "cheer",
   },
 ];
 

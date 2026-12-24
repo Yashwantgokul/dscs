@@ -24,7 +24,11 @@ shown in order of file name. `npm run photos` shrinks them, removes hidden data 
 saves them to `public/showcase`; it also runs before `npm run dev` and `npm run build`. Commit
 `public/showcase` and `src/content/photos.json`; the originals stay out of Git. The event's title, text,
 date, facts and captions are in `showcase` in `site.ts`. Until an event has photos, its frames hold fingerprints
-and the page says photos are coming soon.
+and short films of Sentinel, and the page says photos are coming soon.
+
+Clips go in the same folder as the photos (MP4, MOV or WebM). `npm run photos` keeps the first 8 seconds, without
+sound, and they play when a visitor reaches them. The first clip also plays on the home page. A film of a past
+event goes in `public/recaps`, named in that event's `recap`.
 
 Sponsors and companies go in `partners` in the same file, with logos in `public/partners`
 (use the version meant for white backgrounds; they are shown in greyscale). The moving strip above
@@ -48,6 +52,10 @@ One canvas sits behind the text on every page and never unmounts.
 - `src/three/opening.ts`: timing of the opening film, "One touch". The camera's path is in `flight.ts`;
   the finger, print, canyons and lights are in `Press.tsx`; the words are in `src/components/Intro.tsx`.
   It plays once per browser; the footer has a replay link.
+- `src/components/Film.tsx`: the silent films behind the About and Community headlines and the home page's pillars.
+  They are in `public/film`; to use your own footage, replace a file and the `.webp` still beside it. The About film
+  needs four shots of 3 seconds, one for each last word of the headline. Phones, data saver and reduced motion get
+  the still, except in the showcase, where phones play clips too.
 - `src/lib/mark.ts`: generates the fingerprint used by the logo, intro, emblem and 3D.
 
 The team page turns every person in `committees` into a point in the fingerprint and a card in
