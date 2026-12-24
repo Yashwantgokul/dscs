@@ -4,6 +4,7 @@ import { Intro } from "@/components/Intro";
 import { Pillars } from "@/components/Pillars";
 import { ShowcaseTeaser } from "@/components/ShowcaseTeaser";
 import { Slot } from "@/components/Slot";
+import { TeamSky } from "@/components/TeamSky";
 import { Band, Button, Heading } from "@/components/ui";
 import { highlights, show } from "@/content/site";
 
@@ -69,7 +70,25 @@ export default function Home() {
         />
       </Band>
 
+      <Band tone="dark" className="py-24">
+        <Heading className="uppercase">Find the flaw. Fix the system.</Heading>
+        <p className="lead mt-6 mb-10">
+          One of these four layers is leaking data. Read the code, then patch it.
+        </p>
+        <FindTheFlaw />
+      </Band>
+
       <ShowcaseTeaser />
+
+      {show.initiatives && (
+        <Band className="py-24">
+          <Heading className="mb-6 max-w-[16ch]">What we do together.</Heading>
+          <InitiativeList />
+          <div className="mt-10">
+            <Button href="/initiatives">See all initiatives</Button>
+          </div>
+        </Band>
+      )}
 
       <Band tone="dark" className="py-24 lg:pt-32 lg:pb-0" zone>
         <Heading>Six pillars hold the society up.</Heading>
@@ -99,23 +118,7 @@ export default function Home() {
         />
       </Band>
 
-      {show.initiatives && (
-        <Band className="py-24">
-          <Heading className="mb-6 max-w-[16ch]">What we do together.</Heading>
-          <InitiativeList />
-          <div className="mt-10">
-            <Button href="/initiatives">See all initiatives</Button>
-          </div>
-        </Band>
-      )}
-
-      <Band tone="dark" className="py-24">
-        <Heading className="uppercase">Find the flaw. Fix the system.</Heading>
-        <p className="lead mt-6 mb-10">
-          One of these four layers is leaking data. Read the code, then patch it.
-        </p>
-        <FindTheFlaw />
-      </Band>
+      <TeamSky home />
 
       {highlights.length > 0 && (
         <Band zone={false} className="py-28">

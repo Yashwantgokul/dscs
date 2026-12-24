@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { committees, type Person } from "@/content/site";
 import { Print } from "./Print";
@@ -26,7 +27,9 @@ function Portrait({ person, seed, sizes }: { person: Person; seed: number; sizes
 /** Seats with a name are solid white; open seats are outlines. */
 const cardTone = (person: Person) => (person.name ? "bg-white text-obsidian" : "bg-carbon text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.28)]");
 
-export function TeamSky() {
+/** On the home page (`home`) it is one section among others, and points to the full team page. */
+export function TeamSky({ home = false }: { home?: boolean }) {
+  const Title = home ? "h2" : "h1";
   const [year, setYear] = useState(committees[0].year);
   const committee = committees.find((c) => c.year === year)!;
   const people = [...committee.faculty, ...committee.core, ...(committee.members ?? [])];
@@ -97,7 +100,7 @@ export function TeamSky() {
 
   const person = selected === null ? null : people[selected];
 
-  const years = committees.length > 1 && (
+  const years = !home && committees.length > 1 && (
     <label className="flex items-center gap-3">
       Committee
       <select value={year} onChange={(e) => setYear(e.target.value)} className="field !w-auto !bg-obsidian !py-2">
@@ -108,13 +111,19 @@ export function TeamSky() {
     </label>
   );
 
+  const teamPage = home && (
+    <Link href="/team" className="link">
+      Open the team page
+    </Link>
+  );
+
   return (
     <section data-zone className="on-dark relative" style={flying ? { height: "440svh" } : undefined}>
       <div aria-hidden className="absolute inset-0 z-0 bg-obsidian" />
       <div className={flying ? "sticky top-0 z-[2] h-svh overflow-clip" : "relative overflow-x-clip"}>
         <div className="relative z-[2] mx-auto grid min-h-svh max-w-[1680px] items-center gap-x-10 px-[var(--gutter)] pt-20 pb-12 lg:grid-cols-[1.15fr_1fr]">
           <div ref={hero} className="order-2 lg:order-1">
-            <h1 className="display text-[length:var(--text-display)]">Many people. One print.</h1>
+            <Title className="display text-[length:var(--text-display)]">Many people. One print.</Title>
             <p className="lead mt-8">
               Every bright point in this fingerprint is someone who runs DSCS. {flying ? "Scroll to meet them." : "Meet them below."}
             </p>
@@ -123,7 +132,7 @@ export function TeamSky() {
               {asList ? "Show as a constellation" : "Show as a list"}
             </button>
           </div>
-          <Slot config={scene} poster="team" className="order-1 h-[48svh] lg:order-2 lg:h-[82svh]" />
+          <Slot config={scene} poster={home ? undefined : "team"} className="order-1 h-[48svh] lg:order-2 lg:h-[82svh]" />
         </div>
 
         {flying && (
@@ -151,6 +160,7 @@ export function TeamSky() {
             <div ref={caption} className="absolute inset-x-0 bottom-0 z-[4] flex flex-wrap items-center justify-between gap-4 px-[var(--gutter)] pb-6 text-[0.95rem] opacity-0">
               <p className="muted">Select someone to read more.</p>
               {years}
+              {teamPage}
             </div>
           </>
         )}
@@ -160,7 +170,7 @@ export function TeamSky() {
         <div className="relative z-[2] mx-auto max-w-[1680px] px-[var(--gutter)] pb-28">
           {years}
           <ul className="mt-10 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 xl:grid-cols-4">
-            {people.map((p, i) => (
+            {(home ? people.slice(0, 8) : people).map((p, i) => (
               <li key={year + p.role + i}>
                 <button type="button" onClick={(e) => open(i, e.currentTarget)} className="group w-full text-left">
                   <span className={`relative grid aspect-[4/5] place-items-center overflow-hidden rounded-xl ${cardTone(p)}`}>
@@ -172,6 +182,7 @@ export function TeamSky() {
               </li>
             ))}
           </ul>
+          {home && <p className="mt-12">{teamPage}</p>}
         </div>
       )}
 
