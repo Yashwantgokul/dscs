@@ -662,6 +662,90 @@
   clip-path: inset(-10% 0 -25% 0);
 }
 
+/*
+ * The title card. It covers the 3D, and stays put for a moment so the film is not
+ * scrolled past. The letters are all one size, so the word is always a full rectangle.
+ */
+.card {
+  position: relative;
+  z-index: 2;
+  overflow-x: clip;
+  background: var(--color-obsidian);
+  color: #fff;
+}
+.card-screen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100svh;
+}
+.card-word {
+  --columns: 4;
+  width: min(100vw - 2 * var(--gutter), 1180px, 165svh);
+}
+.card-letters,
+.card-names {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), 1fr);
+  gap: calc(100% / var(--columns) * 0.034);
+}
+.card-letters {
+  row-gap: 0;
+}
+.card-letters svg {
+  display: block;
+  width: 100%;
+}
+.card-names {
+  row-gap: 0.15em;
+  margin-top: 1em;
+  font-size: clamp(0.95rem, 1.6vw, 1.5rem);
+  font-weight: 560;
+  line-height: 1.25;
+}
+/* Upright screens: two by two, "Department Society of" over "Cyber Security". */
+@media (max-aspect-ratio: 1/1) {
+  .card-word {
+    --columns: 2;
+    width: min(100vw - 2 * var(--gutter), 48svh);
+  }
+  .card-letters svg:nth-of-type(n + 3) {
+    margin-top: 3.4%;
+  }
+  .card-names {
+    font-size: clamp(1.05rem, 3.4vw, 1.9rem);
+  }
+}
+/* Tall enough to reach under a phone's address bar when that slides away. */
+.card-film {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+  width: 100%;
+  height: 100lvh;
+  pointer-events: none;
+}
+.card-screen:is([data-state="wait"], [data-state="play"]) svg {
+  visibility: hidden;
+}
+.card-screen:is([data-state="wait"], [data-state="play"]) .card-film {
+  display: block;
+}
+/* Uncovered by the scan line as it passes; see TitleCard.tsx. */
+.card-screen:is([data-state="wait"], [data-state="play"]) .card-names > span {
+  clip-path: inset(-10% 100% -10% 0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    height: 160svh;
+  }
+  .card-screen {
+    position: sticky;
+    top: 0;
+  }
+}
+
 /* A section that stays put while the logo leaves or returns to Sentinel's hoodie. */
 @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
   html:not(.no-webgl) .hold {

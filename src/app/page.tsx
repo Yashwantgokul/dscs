@@ -1,4 +1,3 @@
-import { FindTheFlaw } from "@/components/FindTheFlaw";
 import { InitiativeList } from "@/components/InitiativeList";
 import { Intro } from "@/components/Intro";
 import { Partners } from "@/components/Partners";
@@ -6,6 +5,7 @@ import { Pillars } from "@/components/Pillars";
 import { ShowcaseTeaser } from "@/components/ShowcaseTeaser";
 import { Slot } from "@/components/Slot";
 import { TeamSky } from "@/components/TeamSky";
+import { TitleCard } from "@/components/TitleCard";
 import { Band, Button, Heading } from "@/components/ui";
 import { highlights, show } from "@/content/site";
 
@@ -73,14 +73,6 @@ export default function Home() {
             sentinel: { scale: 0.82, y: -0.03, turn: -0.32, pose: "present" },
           }}
         />
-      </Band>
-
-      <Band tone="dark" className="py-24">
-        <Heading className="uppercase">Find the flaw. Fix the system.</Heading>
-        <p className="lead mt-6 mb-10">
-          One of these four layers is leaking data. Read the code, then patch it.
-        </p>
-        <FindTheFlaw />
       </Band>
 
       <ShowcaseTeaser />
@@ -161,6 +153,8 @@ export default function Home() {
           }}
         />
       </Band>
+
+      <TitleCard />
     </>
   );
 }

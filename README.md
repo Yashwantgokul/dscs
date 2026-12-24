@@ -56,6 +56,11 @@ One canvas sits behind the text on every page and never unmounts.
   They are in `public/film`; to use your own footage, replace a file and the `.webp` still beside it. The About film
   needs four shots of 3 seconds, one for each last word of the headline. Phones, data saver and reduced motion get
   the still, except in the showcase, where phones play clips too.
+- `src/components/TitleCard.tsx`: the DSCS title card above the footer on the home page. Its timing and camera are at the top
+  of the file, the pages that flip past are in `src/lib/pages.ts` the letters in
+  `src/lib/letters.ts` and the 3D in `src/lib/block.ts`. Once the latest
+  event has photos, they take the place of the Sentinel stills. The grey veil over the fast part keeps it from flashing;
+  leave it as it is. It plays once per visit to the page, and reduced motion gets the finished card.
 - `src/lib/mark.ts`: generates the fingerprint used by the logo, intro, emblem and 3D.
 
 The team page turns every person in `committees` into a point in the fingerprint and a card in
