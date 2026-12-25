@@ -127,32 +127,62 @@
   .link:hover {
     text-underline-offset: 0.5em;
   }
+  /*
+   * Centred under the robot, its arrow curving round the robot's base. The Director fits the
+   * robot into its slot by width or height, whichever is less, so --base does the same.
+   */
+  .byte-seat {
+    --tall: 50svh;
+    container-type: inline-size;
+  }
+  @media (min-width: 64rem) {
+    .byte-seat {
+      --tall: 88svh;
+    }
+  }
+  /* Short laptop screens: a little smaller, so the words below stay in view. */
+  @media (min-width: 64rem) and (max-height: 48rem) {
+    .byte-seat {
+      --tall: 80svh;
+    }
+  }
   .meet-byte {
+    /* From the middle of the slot to the bottom of the robot, less the height of the arrow. */
+    --base: calc(0.52 * min(103cqw, var(--tall)) - 1.2rem);
     display: grid;
     justify-items: center;
-    gap: 0.35rem;
-    padding: 0.4rem 0;
-    font-size: 0.95rem;
+    gap: 0.5rem;
+    width: max-content;
+    margin: calc(var(--base) - var(--tall) / 2) auto 1.6rem;
+    font-size: 0.9rem;
     line-height: 1.25;
   }
+  .meet-byte {
+    transition: opacity 0.3s;
+  }
+  .meet-byte[data-away="true"]:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
   .meet-byte svg {
-    width: 3.4rem;
+    width: 6.4rem;
     overflow: visible;
   }
   .meet-byte circle {
-    offset-path: path("M6 6C6 20 62 20 62 6");
+    offset-path: path("M8 6C8 30 112 30 112 6");
     offset-distance: 8%;
     animation: meet-byte 2.4s 1s ease-in-out 6 alternate;
   }
-  /* On a phone there is only room beside the robot's base. */
-  @media (max-width: 63.99rem) {
-    .meet-byte svg {
-      display: none;
+  @media (min-width: 64rem) {
+    .meet-byte {
+      --base: calc(0.52 * min(103cqw, var(--tall)) - 1.5rem);
+      position: absolute;
+      inset: calc(50% + var(--base)) 0 auto;
+      margin: 0 auto;
+      font-size: 0.95rem;
     }
-    .meet-byte span {
-      max-width: 4rem;
-      font-size: 0.8rem;
-      text-align: right;
+    .meet-byte svg {
+      width: 8rem;
     }
   }
   .no-webgl .meet-byte {

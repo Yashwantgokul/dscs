@@ -31,10 +31,10 @@ export default function Home() {
             </Button>
           </div>
         </div>
-        <div className="relative order-1 lg:order-2">
+        <div className="byte-seat relative order-1 lg:order-2">
           <Slot
             poster="home"
-            className="h-[50svh] lg:h-[88svh]"
+            className="h-[var(--tall)]"
             config={{
               // The rings of the next scene, which the logo unravels into.
               form: "orbit",
@@ -45,7 +45,7 @@ export default function Home() {
               byte: { scale: 0.92, y: -0.03, turn: -0.12 },
             }}
           />
-          <MeetByte className="absolute right-0 -bottom-2 lg:right-[4%] lg:bottom-[2%]" />
+          <MeetByte />
         </div>
       </Band>
 
