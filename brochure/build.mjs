@@ -46,6 +46,8 @@ const benefits = [
   "Named as event partner",
   "Post-event mail",
 ];
+/** Small print under the table of tiers. */
+const terms = "Terms and conditions apply.";
 const pillars = [
   ["Academic foundation", "Cybersecurity learning that follows the curriculum, each layer resting on the one before it."],
   ["Faculty partnership", "Mentorship and academic guidance, with faculty and students working on the same problems."],
@@ -198,6 +200,7 @@ h3{font-size:14pt;letter-spacing:-.02em;line-height:1.2}
 .tiers thead div{height:20mm;border-radius:2mm;background:${p.accent};color:${p.onAccent};display:flex;flex-direction:column;justify-content:center;align-items:center}
 .tiers thead .wide{font-size:11.6pt;letter-spacing:-.02em}
 .tiers thead small{font-size:8.6pt;margin-top:1.4mm;white-space:nowrap}
+.tiers .terms{position:absolute;left:18mm;bottom:9mm;font-size:8.6pt;line-height:1.3}
 .tiers tbody th{text-align:left;font-weight:500;font-size:11.5pt;height:13.6mm;border-bottom:.2mm solid ${p.trace}55}
 .tiers tbody td{padding:0;height:13.6mm;border-bottom:.2mm solid ${p.trace}55}
 .tiers tbody tr:last-child>*{border-bottom:0}
@@ -281,6 +284,7 @@ async function html(p) {
   <table><colgroup><col class="what"><col><col><col><col></colgroup>
   <thead><tr><td></td>${tiers.map((t) => `<th scope="col"><div><span class="wide">${t.name}</span><small>${t.price}</small></div></th>`).join("")}</tr></thead>
   <tbody>${benefits.map((b, i) => `<tr><th scope="row">${b}</th>${tiers.map((t) => draw(cell(i, t), p)).join("")}</tr>`).join("")}</tbody></table>
+  <p class="terms soft">${terms}</p>
 </section>
 
 <section class="page light talk">
