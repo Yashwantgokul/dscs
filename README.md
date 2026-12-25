@@ -161,7 +161,7 @@ the 3D appears wherever that box is. The robot is called Sentinel.
   motion get the still, except in the showcase, where phones play clips too.
 - **Menu.** It shows a film for the page you point at. `previews` at the top of `src/components/Header.tsx` says which
   film goes with which page.
-- **Footer film.** Timing and camera are at the top of `src/components/SignOff.tsx`. The pages that flip past are in
+- **Footer film.** It plays on the home page only. Timing and camera are at the top of `src/components/SignOff.tsx`. The pages that flip past are in
   `src/lib/pages.ts`, the letters in `letters.ts` and the 3D in `block.ts`. The logo that draws itself beside it is
   `src/components/Signature.tsx`, timed in `globals.css`. Once the latest event has photos, they replace the stills of
   Sentinel. It plays once per visit to the page. **Leave the grey veil over the fast part as it is: it stops the film

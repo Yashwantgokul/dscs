@@ -8,6 +8,8 @@ import { drawSides, face, layPicture, look, type Camera, type Rect } from "@/lib
 import { HEIGHT, STEM, letters, loopsOf, type Loop } from "@/lib/letters";
 import { makePages, type Picture } from "@/lib/pages";
 
+/** The only page the film plays on. Everywhere else the footer is simply there. */
+const PLAYS_ON = "/";
 /** Seconds each page stays: a slow start, a blur, and a slow stop on the last one. */
 const STAYS = [0.42, 0.3, 0.22, 0.17, 0.13, 0.11, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.11, 0.12, 0.13, 0.15, 0.18, 0.24];
 const CUTS = STAYS.reduce<number[]>((at, stay) => [...at, at[at.length - 1] + stay], [0]);
@@ -83,11 +85,11 @@ function measure(word: HTMLElement, home: DOMRect) {
 }
 
 /**
- * The end of every page. When the footer is scrolled to, pages flip past; the camera backs
+ * The end of every page, with a film on the home page only. When the footer is scrolled to, pages flip past; the camera backs
  * out of them and swings low along the letters D S C S, which the pages turn out to be
  * inside; it settles in front of the footer, the logo draws itself beside the word, and a
- * scan line leaves the letters white. It plays once per page, and starts over if it is
- * left halfway.
+ * scan line leaves the letters white. It plays once per visit to the page, and starts over
+ * if it is left halfway.
  *
  * The page ships with the finished footer, so that is also what anyone without scripts or
  * with reduced motion sees. The canvas only lies over it while the film runs.
@@ -106,7 +108,7 @@ export function SignOff({ className, children }: { className?: string; children:
     const c = canvas.getContext("2d");
     const opening = first.current;
     first.current = false;
-    if (!c || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (path !== PLAYS_ON || !c || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     // Already on screen as the site loads: do not take away what has been seen.
     if (opening && scrollY > 0 && footer.getBoundingClientRect().top < innerHeight * 0.6) return;
 
