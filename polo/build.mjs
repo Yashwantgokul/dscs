@@ -3,15 +3,19 @@
  *
  *   node polo/build.mjs
  *
- * Makes a PNG and a PDF of the chest and back prints at real size, and a picture of the shirt with
- * them on. The prints are plain white. In the PNGs the background is clear; in the PDFs it is black,
- * only so the white can be seen, and should not be printed. Uses the Chrome already on this machine.
+ * Makes a PNG and a PDF of each print at real size, and a picture of the shirt with them on.
+ * Everyone in idcard/members/list.csv also gets their own name print, in polo/names. It uses their
+ * first name; to print something else, add a column called tee_name to the list.
+ *
+ * The prints are plain white. In the PNGs the background is clear; in the PDFs it is black, only so
+ * the white can be seen, and should not be printed. Uses the Chrome already on this machine.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
 import sharp from "sharp";
+import { list, readMembers } from "../idcard/list.mjs";
 import { MARK_VIEWBOX, fingerprint, toPath } from "../src/lib/mark.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -29,13 +33,43 @@ function logo(x, y, w) {
   return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${MARK_VIEWBOX}" overflow="visible" fill="none" stroke="#fff" stroke-width="${line}" stroke-linecap="round">${ridges.join("")}</svg>`;
 }
 
+/** The full fingerprint, `w` wide. Its circuit lines run on down the back and fan out, evenly spaced. */
+function identity(x, y, w) {
+  const line = 0.042, k = w / 2.2, ridges = fingerprint();
+  const lanes = ridges.filter((r) => r.pad).sort((a, b) => a.points.at(-1)[0] - b.points.at(-1)[0]);
+  const middle = (lanes.length - 1) / 2;
+  const art = ridges.map((ridge) => {
+    const start = `M${toPath(ridge.points, 160).slice(1)}`, lane = lanes.indexOf(ridge);
+    if (lane < 0) return `<path d="${start}"/>`;
+    const from = ridge.points.at(-1)[0], to = (lane - middle) * 0.125, shift = Math.abs(to - from);
+    // Of the lines that step right, the right-most goes first, and the other way round, so none of them cross.
+    const turn = to > from ? lanes.length - 1 - lane : lane;
+    const bend = 1.27 + 0.05 * turn, end = 2.14 - 0.32 * Math.abs(to) - (lane % 2 ? 0 : 0.13);
+    return `<path d="${start}V${bend.toFixed(3)}l${(to - from).toFixed(3)} ${shift.toFixed(3)}V${end.toFixed(3)}"/><circle cx="${to.toFixed(3)}" cy="${end.toFixed(3)}" r=".05" fill="#fff" stroke="none"/>`;
+  });
+  return `<g transform="translate(${x + w / 2} ${y + 1.25 * k}) scale(${k})" fill="none" stroke="#fff" stroke-width="${line}" stroke-linecap="round" stroke-linejoin="round">${art.join("")}</g>`;
+}
+
+/** Circuit lines like those on the neck tag, 12 mm of step in all. */
+function traces(h) {
+  const starts = [10, 0, 16, 6, 20, 4], ends = [6, 20, 10, 26, 0, 14], gap = 7.4, step = 9;
+  return `<g fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round">${starts
+    .map((from, i) => {
+      const x = 4 + gap * i, top = 4 + from, bottom = h - 4 - ends[i], [a, b] = [0.36, 0.66].map((f, n) => h * f - (n ? -1 : 1) * 0.414 * (x - 22));
+      return `<path d="M${x} ${top}V${a}l${step} ${step}V${b}l${-step} ${step}V${bottom}"/>${[top, bottom].map((y) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#fff" stroke="none"/>`).join("")}`;
+    })
+    .join("")}</g>`;
+}
+
+const NAME = [300, 42]; // the widest a name may be, and its height, in mm
+const safe = (text) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const nameArt = (text) => `<text class="name" x="${NAME[0] / 2}" y="31" font-size="38" text-anchor="middle">${safe(text)}</text>`;
+
 /** `size` is [width, height] in mm. */
 const prints = {
   chest: { size: [90, 30], art: `${logo(1, 0.8, 23.3)}<text x="28.6" y="21.2" font-size="17">DSCS</text>` },
-  back: {
-    size: [270, 82],
-    art: `<g text-anchor="middle"><text x="135" y="18.5" font-size="23">Department Society</text><text x="135" y="45" font-size="23">of Cyber Security</text><text x="135" y="75" font-size="12">VIT Chennai</text></g>`,
-  },
+  sleeve: { size: [56, 120], art: traces(120) },
+  back: { size: [250, 330], art: `${identity(32, 4, 186)}<g text-anchor="middle"><text x="125" y="324" font-size="11.6">Department Society of Cyber Security</text></g>` },
 };
 
 // ---------------------------------------------------------------- shirt
@@ -79,11 +113,13 @@ const rear = `${cloth}
   <path d="${yoke}" fill="#000" opacity=".55" transform="translate(0 6)" filter="url(#near)"/><path d="${yoke}" fill="url(#collar)"/><path d="${yoke}" fill="url(#rib)" opacity=".6"/>
   <path d="M-88 6C-50-14 50-14 88 6" fill="none" stroke="#000" stroke-opacity=".6" stroke-width="2"/>${stitch("M-93 43C-58 67 58 67 93 43")}`;
 
-/** `at` is the middle of the print on the shirt. */
-const wear = (shirt, name, [x, y], cx) => {
-  const { size: [w, h], art } = prints[name];
-  return `<g transform="translate(${cx} 110)"><g filter="url(#drop)">${shirt}</g><svg x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" opacity=".95">${art}</svg></g>`;
-};
+/** Each print is [name or drawing with its size, x and y of its middle on the shirt, turn in degrees]. */
+const wear = (shirt, cx, on) => `<g transform="translate(${cx} 110)"><g filter="url(#drop)">${shirt}</g>${on
+  .map(([what, x, y, turn = 0]) => {
+    const { size: [w, h], art } = prints[what] ?? what;
+    return `<g transform="translate(${x} ${y}) rotate(${turn}) translate(${-w / 2} ${-h / 2})" opacity=".95">${art}</g>`;
+  })
+  .join("")}</g>`;
 
 const scene = `<svg viewBox="0 0 1760 940" style="width:1760px"><defs>
   <linearGradient id="trunk" x2="1"><stop stop-color="#0e0e0f"/><stop offset=".22" stop-color="#1f1f21"/><stop offset=".5" stop-color="#19191b"/><stop offset=".78" stop-color="#202022"/><stop offset="1" stop-color="#0e0e0f"/></linearGradient>
@@ -94,7 +130,7 @@ const scene = `<svg viewBox="0 0 1760 940" style="width:1760px"><defs>
   <clipPath id="in-body"><path d="${body}"/></clipPath><clipPath id="in-sleeve"><path d="${sleeve}"/></clipPath>
   <filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="17"/></filter><filter id="near" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
   <filter id="drop" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-opacity=".3"/></filter></defs>
-  <rect width="1760" height="940" fill="#e9e9ec"/>${wear(front, "chest", [118, 178], 445)}${wear(rear, "back", [0, 185], 1315)}</svg>`;
+  <rect width="1760" height="940" fill="#e9e9ec"/>${wear(front, 445, [["chest", 118, 178], ["sleeve", 313, 230, -21]])}${wear(rear, 1315, [[{ size: NAME, art: nameArt("Your name") }, 0, 118], ["back", 0, 325]])}</svg>`;
 
 // ---------------------------------------------------------------- build
 
@@ -109,16 +145,35 @@ const show = async (content, extra = "") => {
   await page.setContent(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DSCS polo tee</title><style>${css}${extra}</style></head><body>${content}</body></html>`, { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
 };
-for (const [name, { size: [w, h], art }] of Object.entries(prints)) {
+/** Long names get smaller until they fit. */
+const fit = () => page.evaluate((widest) => {
+  for (const el of document.querySelectorAll(".name")) {
+    const wide = el.getComputedTextLength();
+    if (wide > widest) el.setAttribute("font-size", (el.getAttribute("font-size") * widest) / wide);
+  }
+}, NAME[0] - 6);
+const save = async (file, [w, h], art) => {
   const box = `body{height:${h - 1}mm}body>svg{position:absolute;left:0;top:0;width:${w}mm;height:${h}mm}`;
-  const drawing = `<svg viewBox="0 0 ${w} ${h}">${art}</svg>`, file = join(here, `DSCS-polo-${name}`);
+  const drawing = `<svg viewBox="0 0 ${w} ${h}">${art}</svg>`;
   await page.setViewport({ width: Math.ceil((w * 96) / 25.4), height: Math.ceil((h * 96) / 25.4), deviceScaleFactor: DPI / 96 });
   await show(drawing, box);
+  await fit();
   const { data, info } = await sharp(await page.screenshot({ omitBackground: true })).trim({ threshold: 0 }).withMetadata({ density: DPI }).png({ compressionLevel: 9 }).toBuffer({ resolveWithObject: true });
   writeFileSync(`${file}.png`, data);
   await show(drawing, `@page{size:${w}mm ${h}mm;margin:0}html{background:#000}${box}`);
+  await fit();
   writeFileSync(`${file}.pdf`, await page.pdf({ preferCSSPageSize: true, printBackground: true }));
   console.log(`${file}  ${((info.width / DPI) * 25.4).toFixed(0)} x ${((info.height / DPI) * 25.4).toFixed(0)} mm`);
+};
+for (const [name, { size, art }] of Object.entries(prints)) await save(join(here, `DSCS-polo-${name}`), size, art);
+const members = readMembers();
+if (members.length) mkdirSync(join(here, "names"), { recursive: true });
+else console.log(`Nobody is in ${list} yet, so no name prints were made.`);
+const used = {};
+for (const { name, tee_name } of members) {
+  const file = name.replace(/[^\p{L}\p{M}\d .-]/gu, ""), key = file.toLowerCase();
+  used[key] = (used[key] ?? 0) + 1; // two people with the same name get a file each
+  await save(join(here, "names", used[key] > 1 ? `${file} (${used[key]})` : file), NAME, nameArt(tee_name || name.split(/\s+/)[0]));
 }
 await page.setViewport({ width: 1760, height: 940, deviceScaleFactor: 2 });
 await show(scene);

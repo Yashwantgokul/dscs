@@ -12,12 +12,13 @@
  * you still get the blank card, to fill in by hand, and a preview with a sample on it.
  * Same size as the event card: A6, 105 x 148 mm, plus 3 mm bleed on every side.
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, parse } from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
 import sharp from "sharp";
 import { MARK_VIEWBOX, fingerprint, toPath } from "../src/lib/mark.ts";
+import { folder, list, readMembers } from "./list.mjs";
 
 // ---------------------------------------------------------------- content
 
@@ -30,27 +31,7 @@ const email = "dscs.vitc@gmail.com";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const assets = join(here, "../brochure/assets");
-const folder = join(here, "members"), list = join(folder, "list.csv");
-const HEAD = "name,role,register_no,photo";
-mkdirSync(folder, { recursive: true });
-if (!existsSync(list)) writeFileSync(list, `${HEAD}\r\n`);
-
-/** Rows of a CSV file, by column name. Values may be in quotes. */
-function read(text) {
-  const rows = [[""]];
-  let quoted = false;
-  for (const c of text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n")) {
-    const row = rows.at(-1);
-    if (c === '"') quoted = !quoted;
-    else if (c === "," && !quoted) row.push("");
-    else if (c === "\n" && !quoted) rows.push([""]);
-    else row[row.length - 1] += c;
-  }
-  const [head, ...body] = rows.map((row) => row.map((v) => v.trim()));
-  const missing = HEAD.split(",").filter((name) => !head.includes(name));
-  if (missing.length) throw new Error(`list.csv needs these columns in its first line: ${missing.join(", ")}`);
-  return body.filter((row) => row.some(Boolean)).map((row) => Object.fromEntries(head.map((name, i) => [name, row[i] ?? ""])));
-}
+const members = readMembers();
 
 const uri = (type, data) => `data:${type};base64,${data.toString("base64")}`;
 const FRAME = [72, 85]; // mm, with the bleed on the right
@@ -188,7 +169,6 @@ await preview(page, join(here, "DSCS-member-card-preview.png"));
 await show(front(paste, blank) + back);
 await save(join(here, "DSCS-member-card-blank.pdf"));
 
-const members = read(readFileSync(list, "utf8"));
 if (members.length) {
   let sides = "";
   for (const member of members) {
