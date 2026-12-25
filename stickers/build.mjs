@@ -1,13 +1,12 @@
 /**
- * Builds the event stickers, once per palette:
+ * Builds the event stickers, in black and white with one touch of yellow:
  *
- *   node stickers/build.mjs            both
- *   node stickers/build.mjs indigo     only that one
+ *   node stickers/build.mjs
  *
  * Each sticker becomes a 600 dpi PNG with its white border and a clear background, which is
  * what sticker printers ask for. All of them also go on one A4 sheet as a PDF, with a thin
- * line to cut along. Edit the stickers below, then run it again.
- * Uses the Chrome already on this machine, and the brochure's fonts and pictures.
+ * line to cut along. Edit the colours and stickers below, then run it again.
+ * Uses the Chrome already on this machine, and the brochure's fonts.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -24,54 +23,58 @@ const BORDER = 2.4;
 
 // ---------------------------------------------------------------- stickers
 
+const c = { ink: "#0a0a0a", white: "#ffffff", silver: "#d4d4d4", grey: "#8c8c8c", yellow: "#ffcc12" };
+
 /**
  * `size` is the artwork in mm, before the border. `at` is its top left corner on the A4 sheet.
+ * `ground` fills a round sticker, or one with a `corner` radius.
  * `backing` puts a coloured shape behind the artwork, following its outline, that many mm wider.
  */
-const stickers = (p, pic) => ({
+const stickers = (pic) => ({
   bat: {
     size: [92, 88], at: [12, 13],
-    art: `<svg class="fill" viewBox="0 0 92 88"><defs><radialGradient id="moon"><stop offset=".3" stop-color="${p.light}"/><stop offset="1" stop-color="${p.pale}"/></radialGradient></defs>
+    art: `<svg class="fill" viewBox="0 0 92 88"><defs><radialGradient id="moon"><stop offset=".25" stop-color="#ffdc4a"/><stop offset="1" stop-color="${c.yellow}"/></radialGradient></defs>
         <circle cx="46" cy="38" r="37" fill="url(#moon)"/></svg>
-      <div class="fill" style="clip-path:circle(37mm at 46mm 38mm)">${ripples(92, 88, 46, 24, 19, 3.6, 9, p.accent)}</div>
-      <img src="${pic.bat}" style="left:1mm;top:0;width:90mm">
-      ${lettering(p, [92, 88], "DSCS", 77, 22.4, 5)}
-      <p class="tag" style="top:79.4mm"><span>On the night shift</span></p>`,
+      <div class="fill" style="clip-path:circle(37mm at 46mm 38mm)">${ripples(92, 88, 46, 24, 19, 3.6, 9, "#c98f00")}</div>
+      <img src="${pic.bat}" style="left:1mm;top:1mm;width:90mm">
+      ${lettering([92, 88], "DSCS", 77, 22.4, 5, c.white, c.ink)}
+      <p class="tag" style="top:79.4mm"><span style="background:${c.yellow};color:${c.ink}">On the night shift</span></p>`,
   },
   flag: {
     size: [66, 88], at: [126, 13],
     art: `<img src="${pic.flag}" style="left:2mm;top:0;width:62mm;clip-path:inset(0 0 6mm 0)">
-      ${lettering(p, [66, 88], "Flag captured.", 82.5, 7.8, 4)}`,
+      ${lettering([66, 88], "Flag captured.", 82.5, 7.8, 4, c.white, c.ink)}`,
   },
   "peer-reviewed": {
-    size: [64, 64], at: [14, 118], round: true,
-    art: `${ripples(64, 64, 32, 26, 5.4, 2.7, 10, p.pale)}<img src="${pic.bump}" style="left:-1.5mm;top:5.2mm;width:67mm">
-      <div class="fill" style="background:linear-gradient(transparent 52%,${p.night} 75%)"></div><p class="mid" style="top:46mm;font-size:16pt">Peer<br>reviewed.</p>`,
+    size: [64, 64], at: [14, 118], round: true, ground: `radial-gradient(circle at 50% 41%,${c.white},${c.silver} 45%,#a6a6a6)`,
+    art: `${ripples(64, 64, 32, 26, 5.4, 2.7, 10, "#6e6e6e")}
+      <img src="${pic.left}" style="right:31.55mm;bottom:-1mm;width:30.25mm"><img src="${pic.right}" style="left:31.55mm;bottom:-1mm;width:29.55mm">
+      <div class="fill" style="background:linear-gradient(#0a0a0a00 57%,${c.ink} 72%)"></div><p class="mid" style="top:47mm;font-size:16pt">Peer<br>reviewed.</p>`,
   },
   source: {
-    size: [58, 58], at: [88, 121], round: true,
-    art: `<img src="${pic.code}" style="left:-19.2mm;top:-1mm;height:52mm">
-      <div class="fill" style="background:linear-gradient(transparent 58%,${p.night} 77%)"></div><p class="mid" style="top:43mm;font-size:13.5pt">I read<br>the source.</p>`,
+    size: [58, 58], at: [88, 121], round: true, ground: `radial-gradient(circle at 50% 45%,${c.white} 30%,#b0b0b0 72%)`,
+    art: `<img src="${pic.source}" style="left:-2.5mm;top:3.5mm;width:63mm">
+      <div class="fill" style="background:linear-gradient(#0a0a0a00 60%,${c.ink} 75%)"></div><p class="mid" style="top:43.6mm;font-size:13.5pt">I read<br>the source.</p>`,
   },
   fingerprint: {
-    size: [36, 44], at: [158, 128], backing: [2.6, p.accent],
-    art: `<div class="fill" style="color:${p.onAccent}">${print("fill")}</div>`,
+    size: [36, 44], at: [158, 128], backing: [2.6, c.ink],
+    art: `<div class="fill" style="color:${c.white}">${print("fill")}</div>`,
   },
   "trust-no-input": {
-    size: [92, 36], at: [14, 196], corner: 5,
+    size: [92, 36], at: [14, 196], corner: 5, ground: c.ink,
     art: `<p style="left:7mm;top:6.4mm;font-size:27.5pt">Trust no input.</p>
       <div class="field"><span>' OR 1=1 --</span><i></i></div>`,
   },
   dscs: {
-    size: [72, 24], at: [123, 202], corner: 12, colour: p.accent,
-    art: `<div style="left:8mm;top:4mm;width:13.2mm;height:16mm;color:${p.onAccent}">${print("fill", true)}</div>
-      <p style="left:24.5mm;top:4.6mm;font-size:28pt;color:${p.onAccent}">DSCS</p><p class="plain" style="left:25mm;top:15.4mm;color:${p.onAccent}">VIT Chennai</p>`,
+    size: [72, 24], at: [123, 202], corner: 12, ground: c.ink,
+    art: `<div style="left:8mm;top:4mm;width:13.2mm;height:16mm;color:${c.white}">${print("fill", true)}</div>
+      <p style="left:24.5mm;top:4.6mm;font-size:28pt">DSCS</p><p class="plain" style="left:25mm;top:15.4mm">VIT Chennai</p>`,
   },
   "bat-emblem": {
     size: [84, 40], at: [63, 246],
-    art: `<svg class="fill" viewBox="0 0 84 40"><path d="${BAT}" fill="${p.night}"/></svg>
-      <div class="fill" style="clip-path:path('${BAT.replace(/-?[\d.]+/g, (n) => ((n * 96) / 25.4).toFixed(2))}')">${ripples(84, 40, 42, 19.5, 13.6, 2.5, 12, p.pale)}</div>
-      <div style="left:32.6mm;top:11.4mm;width:18.8mm;height:22.4mm">${print("fill")}</div>`,
+    art: `<svg class="fill" viewBox="0 0 84 40"><path d="${BAT}" fill="${c.ink}"/></svg>
+      <div class="fill" style="clip-path:path('${BAT.replace(/-?[\d.]+/g, (n) => ((n * 96) / 25.4).toFixed(2))}')">${ripples(84, 40, 42, 19.5, 13.6, 2.5, 12, "#b4b4b4")}</div>
+      <div style="left:32.6mm;top:11.4mm;width:18.8mm;height:22.4mm;color:${c.yellow}">${print("fill")}</div>`,
   },
 });
 
@@ -85,46 +88,27 @@ const BAT = (() => {
   return `${d}Z`;
 })();
 
-/** Centred white lettering with a dark edge. `y` is the baseline; everything is in mm. */
-function lettering(p, [w, h], text, y, size, edge) {
+/** Centred lettering in one colour with an edge in another. `y` is the baseline; everything is in mm. */
+function lettering([w, h], text, y, size, edge, fill, rim) {
   // The bar closes the gaps in and between the letters. Under small letters it also evens out the edge.
   const caps = text === text.toUpperCase(), cap = size * 0.73, wide = text.length * size * (caps ? 0.36 : 0.28);
-  return `<svg class="fill" viewBox="0 0 ${w} ${h}"><rect x="${w / 2 - wide}" y="${y - cap}" width="${wide * 2}" height="${cap + (caps ? 0 : size * 0.2)}" fill="${p.night}" ${caps ? "" : `stroke="${p.night}" stroke-width="${edge}" stroke-linejoin="round"`}/>
-    <text class="shout" x="${w / 2}" y="${y}" font-size="${size}" stroke="${p.night}" stroke-width="${edge}">${text}</text></svg>`;
+  return `<svg class="fill" viewBox="0 0 ${w} ${h}"><rect x="${w / 2 - wide}" y="${y - cap}" width="${wide * 2}" height="${cap + (caps ? 0 : size * 0.2)}" fill="${rim}" ${caps ? "" : `stroke="${rim}" stroke-width="${edge}" stroke-linejoin="round"`}/>
+    <text class="shout" x="${w / 2}" y="${y}" font-size="${size}" fill="${fill}" stroke="${rim}" stroke-width="${edge}">${text}</text></svg>`;
 }
-
-// ---------------------------------------------------------------- palettes
-
-/** The brochure's colours. */
-const palettes = {
-  indigo: { night: "#07051f", deep: "#2a1c7c", accent: "#6252c6", onAccent: "#ffffff", light: "#f6f4ff", pale: "#c3bdec", tones: [[7, 5, 31], [70, 56, 160], [246, 244, 255]] },
-  black: { night: "#050505", deep: "#1c1c1c", accent: "#050505", onAccent: "#ffffff", light: "#ffffff", pale: "#bdbdbd", tones: [[5, 5, 5], [118, 118, 118], [255, 255, 255]] },
-};
 
 // ---------------------------------------------------------------- pictures
 
 const uri = (type, data) => `data:${type};base64,${data.toString("base64")}`;
 const font = (name) => uri("font/woff2", readFileSync(join(root, "brochure/assets", `${name}.woff2`)));
 
-/** Recolours a greyscale render along the palette. */
-async function tint(file, { tones }) {
-  const { data, info } = await sharp(join(root, file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  for (let i = 0; i < data.length; i += 4) {
-    const v = (0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2]) / 255;
-    const [a, b, t] = v < 0.5 ? [tones[0], tones[1], v * 2] : [tones[1], tones[2], v * 2 - 1];
-    for (let c = 0; c < 3; c++) data[i + c] = Math.round(a[c] + (b[c] - a[c]) * t);
-  }
-  return uri("image/png", await sharp(data, { raw: info }).png().toBuffer());
-}
-
-/** The logo. `small` is the simpler drawing for small sizes. */
-function print(cls, small = false) {
+/** The logo, with the dots at the ends of its lines in `dots`. `small` is the simpler drawing for small sizes. */
+function print(cls, small = false, dots = c.yellow) {
   const ridges = fingerprint(small ? { rings: 4, inner: 0.16, spacing: 0.215, breaks: false } : {});
   const line = small ? 0.095 : 0.042;
   return `<svg class="${cls}" viewBox="${MARK_VIEWBOX}" fill="none" stroke="currentColor" stroke-width="${line}" stroke-linecap="round">${ridges
     .map(({ points, pad }) => {
       const [x, y] = points.at(-1);
-      return `<path d="${toPath(points, 110)}"/>${pad ? `<circle cx="${x.toFixed(3)}" cy="${(-y).toFixed(3)}" r="${line * 1.05}" fill="currentColor" stroke="none"/>` : ""}`;
+      return `<path d="${toPath(points, 110)}"/>${pad ? `<circle cx="${x.toFixed(3)}" cy="${(-y).toFixed(3)}" r="${line * 1.05}" fill="${dots}" stroke="none"/>` : ""}`;
     })
     .join("")}</svg>`;
 }
@@ -145,7 +129,7 @@ function ripples(w, h, cx, cy, first, gap, count, colour) {
   return `<svg class="fill" viewBox="0 0 ${w} ${h}" fill="none" stroke="${colour}" stroke-width=".6" stroke-linecap="round">${out}</svg>`;
 }
 
-const css = (p) => `
+const css = `
 @font-face{font-family:Hubot;font-weight:200 900;font-stretch:75% 125%;src:url(${font("hubot")})}
 @font-face{font-family:Mona;font-weight:200 900;src:url(${font("mona")})}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -157,10 +141,10 @@ body{background:transparent;color:#fff}
 p{font:680 10pt/1 Hubot,sans-serif;font-stretch:125%;letter-spacing:-.035em;white-space:nowrap}
 .plain{font:500 9.5pt/1 Mona,sans-serif;letter-spacing:0}
 .mid,.tag{left:0;right:0;text-align:center}
-.shout{font-family:Hubot,sans-serif;font-weight:680;font-stretch:125%;letter-spacing:-.02em;text-anchor:middle;fill:#fff;paint-order:stroke fill;stroke-linejoin:round}
-.tag span{display:inline-block;padding:1.9mm 5mm 2.1mm;border-radius:9mm;background:${p.night};font-size:11.5pt;letter-spacing:-.02em}
-.field{left:7mm;right:7mm;bottom:6mm;height:11.4mm;border-radius:2mm;background:#fff;color:${p.night};display:flex;align-items:center;padding:0 3.5mm;font:500 15pt/1 Consolas,Menlo,monospace}
-.field i{width:.5mm;height:6mm;margin-left:1mm;background:${p.accent}}
+.shout{font-family:Hubot,sans-serif;font-weight:680;font-stretch:125%;letter-spacing:-.02em;text-anchor:middle;paint-order:stroke fill;stroke-linejoin:round}
+.tag span{display:inline-block;padding:1.9mm 5mm 2.1mm;border-radius:9mm;font-size:11.5pt;letter-spacing:-.02em}
+.field{left:7mm;right:7mm;bottom:6mm;height:11.4mm;border-radius:2mm;background:${c.yellow};color:${c.ink};display:flex;align-items:center;padding:0 3.5mm;font:500 15pt/1 Consolas,Menlo,monospace}
+.field i{width:.5mm;height:6mm;margin-left:1mm;background:${c.ink}}
 `;
 
 // ---------------------------------------------------------------- cutting
@@ -230,34 +214,30 @@ async function cut(shot, backing) {
 
 // ---------------------------------------------------------------- build
 
-const only = process.argv[2];
 const MARGIN = 11; // mm of room around the artwork for the border and its rounding
 const browser = await puppeteer.launch({ channel: "chrome", headless: true });
-for (const [name, p] of Object.entries(palettes)) {
-  if (only && only !== name) continue;
-  const files = { bat: "stickers/assets/bat.png", flag: "stickers/assets/flag.png", bump: "brochure/assets/bump.png", code: "public/film/code.webp" };
-  const pic = Object.fromEntries(await Promise.all(Object.entries(files).map(async ([key, file]) => [key, await tint(file, p)])));
-  const page = await browser.newPage();
-  const folder = join(here, name);
-  mkdirSync(folder, { recursive: true });
-  const sheet = [];
-  for (const [id, s] of Object.entries(stickers(p, pic))) {
-    const [w, h] = s.size;
-    await page.setViewport({ width: Math.ceil(((w + 2 * MARGIN) * 96) / 25.4), height: Math.ceil(((h + 2 * MARGIN) * 96) / 25.4), deviceScaleFactor: DPI / 96 });
-    const shape = s.round ? "border-radius:50%;overflow:hidden;" : s.corner ? `border-radius:${s.corner}mm;overflow:hidden;` : "";
-    const ground = shape ? `background:${s.colour ?? `linear-gradient(${p.night} 30%,${p.deep} 130%)`};` : "";
-    await page.setContent(`<!doctype html><meta charset="utf-8"><style>${css(p)}</style><div class="sticker" style="left:${MARGIN}mm;top:${MARGIN}mm;width:${w}mm;height:${h}mm;${shape}${ground}">${s.art}</div>`, { waitUntil: "load" });
-    await page.evaluate(() => document.fonts.ready);
-    const [plain, lined] = await cut(Buffer.from(await page.screenshot({ omitBackground: true })), s.backing);
-    writeFileSync(join(folder, `${id}.png`), await sharp(plain).trim({ threshold: 0 }).withMetadata({ density: DPI }).png({ compressionLevel: 9 }).toBuffer());
-    sheet.push(`<img src="${uri("image/png", lined)}" style="position:absolute;left:${s.at[0] - MARGIN}mm;top:${s.at[1] - MARGIN}mm;width:${((await sharp(lined).metadata()).width / PX).toFixed(3)}mm">`);
-  }
-  await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 2 });
-  await page.setContent(`<!doctype html><meta charset="utf-8"><title>DSCS stickers</title><style>@page{size:210mm 297mm;margin:0}*{margin:0}html{-webkit-print-color-adjust:exact}main{position:relative;width:210mm;height:296.5mm;overflow:hidden}</style><main>${sheet.join("")}</main>`, { waitUntil: "load" });
-  await page.evaluate(() => (document.documentElement.style.background = "#dcdce2"));
-  await page.screenshot({ path: join(here, `DSCS-stickers-${name}-preview.png`) });
-  await page.evaluate(() => (document.documentElement.style.background = ""));
-  writeFileSync(join(here, `DSCS-stickers-${name}.pdf`), await page.pdf({ preferCSSPageSize: true, printBackground: true, timeout: 120000 }));
-  console.log(join(here, `DSCS-stickers-${name}.pdf`));
+const name = "black-yellow";
+const pic = Object.fromEntries(["bat", "flag", "left", "right", "source"].map((n) => [n, uri("image/png", readFileSync(join(here, "assets", `${n}.png`)))]));
+const page = await browser.newPage();
+const folder = join(here, name);
+mkdirSync(folder, { recursive: true });
+const sheet = [];
+for (const [id, s] of Object.entries(stickers(pic))) {
+  const [w, h] = s.size;
+  await page.setViewport({ width: Math.ceil(((w + 2 * MARGIN) * 96) / 25.4), height: Math.ceil(((h + 2 * MARGIN) * 96) / 25.4), deviceScaleFactor: DPI / 96 });
+  const shape = s.round ? "border-radius:50%;overflow:hidden;" : s.corner ? `border-radius:${s.corner}mm;overflow:hidden;` : "";
+  const ground = shape ? `background:${s.ground};` : "";
+  await page.setContent(`<!doctype html><meta charset="utf-8"><style>${css}</style><div class="sticker" style="left:${MARGIN}mm;top:${MARGIN}mm;width:${w}mm;height:${h}mm;${shape}${ground}">${s.art}</div>`, { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready);
+  const [plain, lined] = await cut(Buffer.from(await page.screenshot({ omitBackground: true })), s.backing);
+  writeFileSync(join(folder, `${id}.png`), await sharp(plain).trim({ threshold: 0 }).withMetadata({ density: DPI }).png({ compressionLevel: 9 }).toBuffer());
+  sheet.push(`<img src="${uri("image/png", lined)}" style="position:absolute;left:${s.at[0] - MARGIN}mm;top:${s.at[1] - MARGIN}mm;width:${((await sharp(lined).metadata()).width / PX).toFixed(3)}mm">`);
 }
+await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 2 });
+await page.setContent(`<!doctype html><meta charset="utf-8"><title>DSCS stickers</title><style>@page{size:210mm 297mm;margin:0}*{margin:0}html{-webkit-print-color-adjust:exact}main{position:relative;width:210mm;height:296.5mm;overflow:hidden}</style><main>${sheet.join("")}</main>`, { waitUntil: "load" });
+await page.evaluate(() => (document.documentElement.style.background = "#dcdce2"));
+await page.screenshot({ path: join(here, `DSCS-stickers-${name}-preview.png`) });
+await page.evaluate(() => (document.documentElement.style.background = ""));
+writeFileSync(join(here, `DSCS-stickers-${name}.pdf`), await page.pdf({ preferCSSPageSize: true, printBackground: true, timeout: 120000 }));
+console.log(join(here, `DSCS-stickers-${name}.pdf`));
 await browser.close();
