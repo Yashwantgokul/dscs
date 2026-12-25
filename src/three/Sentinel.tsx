@@ -1,11 +1,12 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef, type RefObject } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { fingerprint, resample } from "@/lib/mark";
 import { INK } from "./print";
 import { HoodieBody, SleeveLower, SleeveUpper, useHoodie, type HoodieKit } from "./Hoodie";
+import { hacked } from "./hacker";
 import { hoodGrip, reach, shapeHood } from "./hood";
 import { live } from "./live";
 import { ASSEMBLE, inOut, opening, outExpo, span } from "./opening";
@@ -117,11 +118,13 @@ function faceMaterial() {
       uScan: { value: 0 },
       uPower: { value: 0 },
       uTime: { value: 0 },
+      uHacked: { value: 0 },
+      uTear: { value: 0 },
     },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `
       varying vec2 vUv;
-      uniform vec2 uLook; uniform float uOpen, uSmile, uScan, uPower, uTime;
+      uniform vec2 uLook; uniform float uOpen, uSmile, uScan, uPower, uTime, uHacked, uTear;
       float box(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
       float eye(vec2 p){
         float h = mix(0.012, 0.19, uOpen);
@@ -131,11 +134,30 @@ function faceMaterial() {
         arc = max(arc, -q.y + 0.03);
         return mix(open, arc, uSmile);
       }
+      float chance(vec2 n){ return fract(sin(dot(n, vec2(12.9898, 78.233))) * 43758.5453); }
+      // The face from hacker.ts: slanted eyes and a crooked grin full of teeth.
+      float hacker(vec2 p){
+        vec2 q = vec2(abs(p.x) - 0.33, p.y - 0.1);
+        float lid = (q.y - 0.02 - 0.46 * q.x) / 1.1;
+        float eyes = max(box(q, vec2(0.2, 0.13), 0.05), lid);
+        float x = p.x / 0.4;
+        float lip = -0.36 + 0.17 * x * x + 0.03 * x;
+        float bite = 0.13 * (1.0 - x * x) * abs(fract(p.x * 8.75) * 2.0 - 1.0);
+        float mouth = max(max(p.y - lip, lip - bite - 0.03 - p.y) * 0.45, abs(p.x) - 0.4);
+        return min(eyes, mouth);
+      }
       void main(){
         vec2 p = (vUv * 2.0 - 1.0) * vec2(1.32, 1.0) - uLook;
         p /= 1.42;
+        float unit = fwidth(p.x) + fwidth(p.y);
+        // The picture tears into rows, which slip sideways and change over one by one.
+        float row = floor(vUv.y * 22.0);
+        float tick = floor(uTime * 12.0);
+        float slip = (chance(vec2(row, tick)) - 0.5) * step(0.45, chance(vec2(tick, row + 7.0)));
+        p.x += slip * 0.5 * uTear;
         float d = min(eye(p - vec2(-0.33, 0.0)), eye(p - vec2(0.33, 0.0)));
-        float aa = fwidth(d) + 0.004;
+        if (chance(vec2(row, 3.0)) < uHacked) d = hacker(p);
+        float aa = min(fwidth(d), unit) + 0.004;
         float core = 1.0 - smoothstep(-aa, aa, d);
         float glow = exp(-max(d, 0.0) * 9.0) * 0.28;
         float line = sin(uTime * 2.2) * 0.55;
@@ -418,6 +440,31 @@ export function Sentinel() {
     hood: { up: 0, goingUp: true, clock: -1, rest: HOOD.first, neck: new THREE.Matrix4(), shaped: "" },
   });
 
+  // A secret: click on Sentinel and something else looks out for a moment. The canvas lies under
+  // the page and never gets the click itself, so work out from the window's whether it landed.
+  const camera = useThree((state) => state.camera);
+  const canvas = useThree((state) => state.gl.domElement);
+  useEffect(() => {
+    const ray = new THREE.Raycaster();
+    const at = new THREE.Vector2();
+    const ball = new THREE.Sphere();
+    const click = (e: MouseEvent) => {
+      if (!root.current?.visible || !neck.current || !torso.current || opening.playing || !live.anything) return;
+      if (e.target instanceof Element && e.target.closest("a, button, input, textarea, select, label, summary, video, [role=button]")) return;
+      const box = canvas.getBoundingClientRect();
+      at.set(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2);
+      ray.setFromCamera(at, camera);
+      const hit = (part: THREE.Object3D, y: number, size: number) => {
+        part.localToWorld(ball.center.set(0, y, 0));
+        ball.radius = size * live.sentinel.scale;
+        return ray.ray.intersectsSphere(ball);
+      };
+      if (hit(neck.current, 0.4, 0.5) || hit(torso.current, 0.1, 0.55)) hacked.start();
+    };
+    window.addEventListener("click", click);
+    return () => window.removeEventListener("click", click);
+  }, [camera, canvas]);
+
   useFrame((state, delta) => {
     const g = root.current;
     if (!g || !float.current || !torso.current || !neck.current) return;
@@ -561,6 +608,9 @@ export function Sentinel() {
     u.uLook.value.set(lookX * 0.2, lookY * 0.16);
     u.uPower.value = m.wake;
     u.uTime.value = t;
+    const { face, tear } = hacked.advance(delta, still);
+    u.uHacked.value = face;
+    u.uTear.value = tear;
   });
 
   return (

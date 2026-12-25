@@ -1,12 +1,14 @@
 import { fingerprint, toPath } from "./mark";
 
 /**
- * The pages that flip past in the title card. Some are pictures, the rest are drawn
+ * The pages that flip past in the footer's film. Some are pictures, the rest are drawn
  * here. All of them end up in the same narrow range of greys: never black, so the
  * letters keep their edges, and never bright, so the flipping does not flash.
  */
 const FLOOR = "#343434";
 const CEILING = "#d2d2d2";
+/** Milliseconds the pictures get to arrive. */
+const PATIENCE = 1500;
 const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 
 type Draw = (c: CanvasRenderingContext2D, w: number, h: number) => void;
@@ -124,10 +126,12 @@ const load = async ({ src, x = 0.5, y = 0.5, zoom }: Picture): Promise<Draw | nu
 
 /**
  * Makes the pages one per frame, so scrolling stays smooth meanwhile. The last picture
- * is the last page. One that fails to load is left out.
+ * is the last page. One that fails to load is left out, and so is one that is late: videos
+ * on the same page can hold pictures up for a long time, and the footer is empty meanwhile.
  */
 export async function makePages(w: number, h: number, pictures: Picture[], stopped: () => boolean) {
-  const loading = pictures.map(load);
+  const late = new Promise<null>((done) => setTimeout(done, PATIENCE, null));
+  const loading = pictures.map((picture) => Promise.race([load(picture), late]));
   const last = pictures.length - 1;
   const pages: HTMLCanvasElement[] = [];
   const add = async (draw: Draw | null | undefined) => {

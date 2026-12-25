@@ -1,4 +1,5 @@
 import { fingerprint, resample } from "@/lib/mark";
+import { hackerLine } from "./hacker";
 
 /**
  * Every shape the ridges can take. A form maps (ridge i, position s along it)
@@ -20,6 +21,7 @@ export type FormName =
   | "tunnel"
   | "scatter"
   | "traces"
+  | "hacker"
   | "dust";
 
 const print = fingerprint();
@@ -222,6 +224,8 @@ const forms: Record<Exclude<FormName, Printed>, Form> = {
     const y = 1.6 - (pad ? 3.2 : 1.7) * along;
     return [(lanes[i] - RIDGES / 2) * PITCH + bend(y), y, 0.066];
   },
+  // Someone in a hood. Ridges.tsx lights the eyes.
+  hacker: (i, s) => hackerLine(i, s, RIDGES),
   // The request path through an application, intact.
   busFixed: bus,
   // The same path with a flaw at the API layer: lines fray and data escapes.
@@ -345,5 +349,6 @@ export const FORM_RADIUS: Record<FormName, number> = {
   tunnel: 0.0085,
   scatter: 0.0075,
   traces: 0.009,
+  hacker: 0.0105,
   dust: 0,
 };

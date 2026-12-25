@@ -5,7 +5,6 @@ import { Pillars } from "@/components/Pillars";
 import { ShowcaseTeaser } from "@/components/ShowcaseTeaser";
 import { Slot } from "@/components/Slot";
 import { TeamSky } from "@/components/TeamSky";
-import { TitleCard } from "@/components/TitleCard";
 import { Band, Button, Heading } from "@/components/ui";
 import { highlights, show } from "@/content/site";
 
@@ -153,8 +152,6 @@ export default function Home() {
           }}
         />
       </Band>
-
-      <TitleCard />
     </>
   );
 }

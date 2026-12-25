@@ -46,6 +46,9 @@ One canvas sits behind the text on every page and never unmounts.
 - `src/three/Sentinel.tsx`: the robot, built in code. Poses are in `POSES`.
   The hoodie and its printed logo are in `Hoodie.tsx`; the folding hood is in `hood.ts`, and how
   often it goes up and down is `HOOD` in `Sentinel.tsx`.
+- `src/three/hacker.ts`: the hooded hacker. The 404 page draws it from the ridges, and its eyes follow the visitor.
+  Clicking on Sentinel, on any page, makes the same face break through the visor for a moment (`SHOWN` is how long).
+  The visor's version is drawn in `faceMaterial` in `Sentinel.tsx`; change both together.
 - `src/three/print.ts`: the logo's way off Sentinel's hoodie and back. A scene with `worn: "release"` lets
   it out as the visitor scrolls, and `worn: "return"` takes it back. `hold` keeps that section in place
   meanwhile; set the same number on the slot's `config` and on its `Band`.
@@ -56,11 +59,12 @@ One canvas sits behind the text on every page and never unmounts.
   They are in `public/film`; to use your own footage, replace a file and the `.webp` still beside it. The About film
   needs four shots of 3 seconds, one for each last word of the headline. Phones, data saver and reduced motion get
   the still, except in the showcase, where phones play clips too.
-- `src/components/TitleCard.tsx`: the DSCS title card above the footer on the home page. Its timing and camera are at the top
-  of the file, the pages that flip past are in `src/lib/pages.ts` the letters in
-  `src/lib/letters.ts` and the 3D in `src/lib/block.ts`. Once the latest
+- `src/components/SignOff.tsx`: the DSCS film in the footer of every page. Its timing and camera are at the top
+  of the file, the pages that flip past are in `src/lib/pages.ts`, the letters in
+  `src/lib/letters.ts` and the 3D in `src/lib/block.ts`. The logo that draws itself beside it is
+  `src/components/Signature.tsx`, timed in `globals.css`. Once the latest
   event has photos, they take the place of the Sentinel stills. The grey veil over the fast part keeps it from flashing;
-  leave it as it is. It plays once per visit to the page, and reduced motion gets the finished card.
+  leave it as it is. It plays once per visit to the page, and reduced motion gets the finished footer.
 - `src/lib/mark.ts`: generates the fingerprint used by the logo, intro, emblem and 3D.
 
 The team page turns every person in `committees` into a point in the fingerprint and a card in

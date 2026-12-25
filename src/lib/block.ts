@@ -1,7 +1,7 @@
 import type { Loop } from "./letters";
 
 /**
- * Just enough 3D for the title card: flat letters with thickness, seen by one camera and
+ * Just enough 3D for the footer's film: flat letters with thickness, seen by one camera and
  * drawn on a plain 2D canvas. It needs no WebGL, so it works beside the site's own scene
  * and on phones where that one is switched off.
  *
@@ -18,7 +18,8 @@ const NEAR = 0.04;
 
 export function look(camera: Camera, lens: number, W: number, H: number) {
   const [sy, cy, sp, cp] = [Math.sin(camera.yaw), Math.cos(camera.yaw), Math.sin(camera.pitch), Math.cos(camera.pitch)];
-  const near = lens * NEAR;
+  // Closer still when the camera itself is, or it would look straight through the letters.
+  const near = Math.min(lens * NEAR, camera.distance * 0.3);
   /** Into the camera's space: x and y across the view, depth away from the lens. */
   const see = (px: number, py: number, pz: number): Spot => {
     const qx = px - camera.x;

@@ -662,90 +662,6 @@
   clip-path: inset(-10% 0 -25% 0);
 }
 
-/*
- * The title card. It covers the 3D, and stays put for a moment so the film is not
- * scrolled past. The letters are all one size, so the word is always a full rectangle.
- */
-.card {
-  position: relative;
-  z-index: 2;
-  overflow-x: clip;
-  background: var(--color-obsidian);
-  color: #fff;
-}
-.card-screen {
-  position: relative;
-  display: grid;
-  place-items: center;
-  height: 100svh;
-}
-.card-word {
-  --columns: 4;
-  width: min(100vw - 2 * var(--gutter), 1180px, 165svh);
-}
-.card-letters,
-.card-names {
-  display: grid;
-  grid-template-columns: repeat(var(--columns), 1fr);
-  gap: calc(100% / var(--columns) * 0.034);
-}
-.card-letters {
-  row-gap: 0;
-}
-.card-letters svg {
-  display: block;
-  width: 100%;
-}
-.card-names {
-  row-gap: 0.15em;
-  margin-top: 1em;
-  font-size: clamp(0.95rem, 1.6vw, 1.5rem);
-  font-weight: 560;
-  line-height: 1.25;
-}
-/* Upright screens: two by two, "Department Society of" over "Cyber Security". */
-@media (max-aspect-ratio: 1/1) {
-  .card-word {
-    --columns: 2;
-    width: min(100vw - 2 * var(--gutter), 48svh);
-  }
-  .card-letters svg:nth-of-type(n + 3) {
-    margin-top: 3.4%;
-  }
-  .card-names {
-    font-size: clamp(1.05rem, 3.4vw, 1.9rem);
-  }
-}
-/* Tall enough to reach under a phone's address bar when that slides away. */
-.card-film {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: none;
-  width: 100%;
-  height: 100lvh;
-  pointer-events: none;
-}
-.card-screen:is([data-state="wait"], [data-state="play"]) svg {
-  visibility: hidden;
-}
-.card-screen:is([data-state="wait"], [data-state="play"]) .card-film {
-  display: block;
-}
-/* Uncovered by the scan line as it passes; see TitleCard.tsx. */
-.card-screen:is([data-state="wait"], [data-state="play"]) .card-names > span {
-  clip-path: inset(-10% 100% -10% 0);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .card {
-    height: 160svh;
-  }
-  .card-screen {
-    position: sticky;
-    top: 0;
-  }
-}
-
 /* A section that stays put while the logo leaves or returns to Sentinel's hoodie. */
 @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
   html:not(.no-webgl) .hold {
@@ -754,6 +670,226 @@
   html:not(.no-webgl) .hold > :last-child {
     position: sticky;
     top: 0;
+  }
+}
+
+/*
+ * The footer signs off. After a short film (below), signals run up the circuit lines of the logo and curl into the
+ * fingerprint while it tips up to face you; a pulse leaves its core, and the name rises.
+ * SignOff.tsx sets the state; with none, the logo is simply there, finished.
+ */
+.sign {
+  display: grid;
+  gap: 2.25rem clamp(2rem, 4vw, 5rem);
+}
+.sign-seat {
+  --tall: 11rem;
+  height: var(--tall);
+  /* The drawing has empty space either side; without it the print lines up with the page's edge. */
+  margin-inline: calc(var(--tall) * -0.092);
+}
+.sign-mark {
+  height: 100%;
+  overflow: visible;
+}
+.sign-wires {
+  visibility: hidden;
+}
+.sign-word {
+  /* Lines the D up with the smaller text below it. */
+  margin-left: -0.05em;
+  font-size: clamp(5rem, 24vw, 9rem);
+  font-weight: 760;
+  line-height: 0.8;
+}
+.sign-word,
+.sign-rise {
+  display: block;
+  overflow: clip;
+  overflow-clip-margin: 0.1em;
+}
+.sign-word > span,
+.sign-rise > span {
+  display: block;
+}
+.sign-links {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: clamp(2.5rem, 5vw, 6rem);
+}
+/* On narrow screens the circuit lines sink away before they reach the links, and stay out of the film. */
+@media (max-width: 63.99rem) {
+  .sign[data-film] .sign-wires {
+    display: none;
+  }
+  .sign-links,
+  .sign-note {
+    position: relative;
+    background: var(--color-obsidian);
+    box-shadow: 0 0 1.25rem 1.25rem var(--color-obsidian);
+  }
+}
+@media (min-width: 64rem) {
+  .sign {
+    grid-template: "mark name links" 1fr "mark note note" auto / auto 1fr auto;
+    row-gap: 2rem;
+  }
+  .sign-seat {
+    grid-area: mark;
+    --tall: clamp(13rem, 17vw, 18rem);
+    align-self: center;
+    /* As much as the note below takes, so the print is level with the name. */
+    margin-bottom: 3.5rem;
+  }
+  .sign-name {
+    grid-area: name;
+    align-self: center;
+  }
+  .sign-word {
+    font-size: clamp(3.75rem, 5.6vw, 6.5rem);
+  }
+  .sign-links {
+    grid-area: links;
+    align-self: center;
+  }
+  .sign-note {
+    grid-area: note;
+  }
+}
+.sign:is([data-state="wait"], [data-state="play"]) {
+  .sign-mark {
+    animation: sign-tip 1.95s cubic-bezier(0.65, 0, 0.2, 1) both;
+  }
+  .sign-wires {
+    visibility: visible;
+  }
+  /* The strokes fade, not the group: Chrome drops a fading group inside the tipping logo. */
+  .sign-wires path {
+    animation: sign-fade 0.6s 1.45s linear both;
+  }
+  .sign-signal {
+    animation: sign-signal 0.7s calc(var(--at) - 0.45s) linear both;
+  }
+  .sign-line {
+    stroke-dasharray: 1 1.3;
+    animation:
+      sign-draw 1s var(--at) cubic-bezier(0.16, 1, 0.3, 1) both,
+      sign-pulse 0.5s calc(1.75s + var(--out) * 0.55s) ease-in-out;
+  }
+  .sign-pad {
+    animation: sign-pad 0.5s var(--at) cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .sign-word > span,
+  .sign-rise > span {
+    animation: sign-rise 0.8s 1.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .sign-rise > span {
+    animation-delay: 1.95s;
+  }
+  .sign-rise:nth-child(2) > span {
+    animation-delay: 2.03s;
+  }
+  .sign-rise:nth-child(3) > span {
+    animation-delay: 2.11s;
+  }
+}
+/*
+ * The film before that: pages flip past inside the letters, seen by a camera that ends up
+ * in front of the real word. SignOff.tsx draws it on a sheet over the whole footer.
+ */
+.sign-film {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.sign[data-film] .sign-word > span {
+  animation: none;
+}
+.sign[data-film="roll"] {
+  .sign-word > span {
+    visibility: hidden;
+  }
+  + .sign-film {
+    display: block;
+  }
+}
+/* The links stay out of its way, and come back as the camera settles. */
+.sign-links,
+.sign-note {
+  transition: opacity 0.7s 0.5s;
+}
+.sign[data-state="wait"] :is(.sign-links, .sign-note) {
+  opacity: 0;
+  transition: none;
+}
+.sign[data-state="wait"] .sign-wires {
+  visibility: hidden;
+}
+.sign[data-state="wait"] * {
+  animation-play-state: paused !important;
+}
+@keyframes sign-tip {
+  from {
+    transform: perspective(60rem) translateY(12%) rotateX(66deg);
+  }
+  to {
+    transform: perspective(60rem);
+  }
+}
+@keyframes sign-fade {
+  to {
+    stroke-opacity: 0;
+  }
+}
+/*
+ * Up the wire, then drawn into the pad head first. By size and place, not by transform:
+ * Chrome gives every transformed shape a layer of its own, and faint grey boxes with it.
+ */
+@keyframes sign-signal {
+  from {
+    fill-opacity: 0;
+    y: 4px;
+  }
+  30% {
+    fill-opacity: 1;
+  }
+  65% {
+    y: 0px;
+    height: 1.1px;
+  }
+  to {
+    y: 0px;
+    height: 0px;
+  }
+}
+@keyframes sign-draw {
+  from {
+    stroke-dashoffset: 1.15;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes sign-pulse {
+  40% {
+    stroke-width: 0.066;
+  }
+}
+@keyframes sign-pad {
+  from {
+    r: 0px;
+  }
+  40% {
+    r: 0.084px;
+  }
+}
+@keyframes sign-rise {
+  from {
+    transform: translateY(115%);
   }
 }
 

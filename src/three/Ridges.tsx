@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { FORM_RADIUS, PADS, RIDGES, SAMPLES, curl, formPositions, hash } from "./forms";
+import { HACKER_EYE } from "./hacker";
 import { live } from "./live";
 import { flight } from "./flight";
 import { LANDING, opening, openingFrame, span } from "./opening";
@@ -24,6 +25,7 @@ function buildGeometry() {
   const verts = COUNT * SIDES;
   const along = new Float32Array(verts);
   const seed = new Float32Array(verts);
+  const eye = new Float32Array(verts);
   const index: number[] = [];
   for (let i = 0; i < RIDGES; i++) {
     for (let j = 0; j < SAMPLES; j++) {
@@ -32,6 +34,7 @@ function buildGeometry() {
         const v = c * SIDES + k;
         along[v] = j / (SAMPLES - 1);
         seed[v] = hash(i);
+        eye[v] = i < HACKER_EYE.lines ? 1 : 0;
         if (j < SAMPLES - 1) {
           const a = v;
           const b = c * SIDES + ((k + 1) % SIDES);
@@ -45,6 +48,7 @@ function buildGeometry() {
   geometry.setAttribute("normal", dynamic());
   geometry.setAttribute("aAlong", new THREE.BufferAttribute(along, 1));
   geometry.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
+  geometry.setAttribute("aEye", new THREE.BufferAttribute(eye, 1));
   geometry.setIndex(index);
   return geometry;
 }
@@ -100,19 +104,21 @@ export function Ridges() {
   const pads = useRef<THREE.InstancedMesh>(null);
 
   const kit = useMemo(() => {
-    const uniforms = { uTime: { value: 0 }, uFlow: { value: 0 }, uWave: { value: 0 } };
+    const uniforms = { uTime: { value: 0 }, uFlow: { value: 0 }, uWave: { value: 0 }, uStare: { value: 0 }, uBlink: { value: 0 } };
     const material = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.2, envMapIntensity: 1.15 });
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = shader.vertexShader
         .replace(
           "#include <common>",
-          "#include <common>\nattribute float aAlong, aSeed;\nuniform float uTime, uWave;\nvarying float vAlong, vSeed;",
+          "#include <common>\nattribute float aAlong, aSeed, aEye;\nuniform float uTime, uWave, uBlink;\nvarying float vAlong, vSeed, vEye;",
         )
         .replace(
           "#include <begin_vertex>",
           `#include <begin_vertex>
-          vAlong = aAlong; vSeed = aSeed;
+          vAlong = aAlong; vSeed = aSeed; vEye = aEye;
+          // The hacker shuts its eyes.
+          transformed.y = mix(transformed.y, ${HACKER_EYE.y.toFixed(3)}, aEye * uBlink * 0.92);
           // Cloth: still at the pole, loosest at the far end.
           float hang = uWave * max(0.0, position.x + 0.94);
           transformed.z += hang * 0.13 * sin(position.x * 3.6 + position.y * 0.9 - uTime * 2.9);
@@ -121,14 +127,14 @@ export function Ridges() {
       shader.fragmentShader = shader.fragmentShader
         .replace(
           "#include <common>",
-          "#include <common>\nuniform float uTime, uFlow;\nvarying float vAlong, vSeed;",
+          "#include <common>\nuniform float uTime, uFlow, uStare;\nvarying float vAlong, vSeed, vEye;",
         )
         .replace(
           "#include <emissivemap_fragment>",
           `#include <emissivemap_fragment>
           float head = fract(uTime * (0.16 + 0.14 * vSeed) + vSeed * 7.0) * 1.3;
           float tail = smoothstep(head - 0.16, head, vAlong) * step(vAlong, head);
-          totalEmissiveRadiance += vec3(tail * tail * uFlow * 1.6);`,
+          totalEmissiveRadiance += vec3(tail * tail * uFlow * 1.6 + vEye * uStare * 1.4);`,
         );
     };
     return {
@@ -144,6 +150,7 @@ export function Ridges() {
       angle: 0,
       wheel: 0,
       dirty: true,
+      blinkAt: 0,
       /** The lines are in world space, on their way to or from the hoodie. */
       placed: false,
     };
@@ -229,7 +236,14 @@ export function Ridges() {
     }
     g.position.set(r.x, r.y, r.z);
     g.scale.setScalar(Math.max(0.0001, r.scale));
-    g.rotation.set(r.tilt - live.look.y * 0.06, r.turn + kit.angle + live.look.x * 0.12, kit.wheel);
+    // The hacker watches the visitor; everything else only leans their way.
+    const stare = r.form === "hacker" ? 1 : 0;
+    kit.uniforms.uStare.value = snap ? stare : damp(kit.uniforms.uStare.value, stare, 3, dt);
+    const heed = kit.uniforms.uStare.value;
+    g.rotation.set(r.tilt - live.look.y * (0.06 + 0.14 * heed), r.turn + kit.angle + live.look.x * (0.12 + 0.24 * heed), kit.wheel);
+    const now = state.clock.elapsedTime;
+    if (now > kit.blinkAt + 0.2) kit.blinkAt = now + 2.4 + Math.random() * 3.6;
+    kit.uniforms.uBlink.value = stage.reduced || !stare ? 0 : Math.max(0, 1 - Math.abs((now - kit.blinkAt) / 0.1 - 1));
 
     if (travelling) {
       const torso = live.torso!;
