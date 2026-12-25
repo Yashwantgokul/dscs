@@ -102,7 +102,7 @@ installed on your computer.
 | [Sponsorship brochure](brochure) | `node brochure/build.mjs` | PDFs in indigo and black |
 | [Event ID cards](idcard) | `node idcard/build.mjs` | A6 cards, front and back, for four roles. PDFs with 3 mm bleed |
 | [Member ID cards](idcard) | `node idcard/members.mjs` | A6 cards with a photo on the front, one for everyone in the list, and a blank one |
-| [ID card neck tag](idcard) | `node idcard/tag.mjs` | The lanyard, 20 x 900 mm, in black and in white. PDFs with 3 mm bleed |
+| [Neck tags](idcard) | `node idcard/tag.mjs` | Lanyards for the event card and the member card, 20 x 900 mm, in black and in white. PDFs with 3 mm bleed |
 | [Black polo tee](polo) | `node polo/build.mjs` | The chest and back prints at real size, and a picture of the shirt |
 | [Stickers](stickers) | `node stickers/build.mjs` | A 600 dpi PNG of each sticker, and an A4 sheet to cut out |
 | [Sponsor video](video) | `node video/build.mjs` | Wide MP4. Add `tall` for Reels and Shorts |
