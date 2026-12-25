@@ -103,6 +103,7 @@ installed on your computer.
 | [Event ID cards](idcard) | `node idcard/build.mjs` | A6 cards, front and back, for four roles. PDFs with 3 mm bleed |
 | [Member ID cards](idcard) | `node idcard/members.mjs` | A6 cards with a photo on the front, one for everyone in the list, and a blank one |
 | [ID card neck tag](idcard) | `node idcard/tag.mjs` | The lanyard, 20 x 900 mm, in black and in white. PDFs with 3 mm bleed |
+| [Black polo tee](polo) | `node polo/build.mjs` | The chest and back prints at real size, and a picture of the shirt |
 | [Stickers](stickers) | `node stickers/build.mjs` | A 600 dpi PNG of each sticker, and an A4 sheet to cut out |
 | [Sponsor video](video) | `node video/build.mjs` | Wide MP4. Add `tall` for Reels and Shorts |
 
@@ -122,7 +123,7 @@ src/three        the 3D: robot, fingerprint lines, lighting, camera
 src/lib          the logo, and the footer's film
 public           films, still images and prepared photos
 scripts          photo and still image tools
-brochure  idcard  stickers  video     print and video, see above
+brochure  idcard  polo  stickers  video     print and video, see above
 ```
 
 ## How the 3D works

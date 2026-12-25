@@ -34,7 +34,7 @@ function logo(bottom, h) {
     const [x, y] = points.at(-1);
     return `<path d="${toPath(points, 110)}"/>${pad ? `<circle cx="${x.toFixed(3)}" cy="${(-y).toFixed(3)}" r="${line * 1.05}" fill="currentColor" stroke="none"/>` : ""}`;
   });
-  return `<g transform="translate(10 ${bottom}) rotate(-90)"><svg x="0" y="${-h / 2}" width="${w}" height="${h}" viewBox="${MARK_VIEWBOX}" fill="none" stroke="currentColor" stroke-width="${line}" stroke-linecap="round">${ridges.join("")}</svg></g>`;
+  return `<g transform="translate(10 ${bottom}) rotate(-90)"><svg x="0" y="${-h / 2}" width="${w}" height="${h}" viewBox="${MARK_VIEWBOX}" overflow="visible" fill="none" stroke="currentColor" stroke-width="${line}" stroke-linecap="round">${ridges.join("")}</svg></g>`;
 }
 
 /** Lines of text that read upwards, starting at `bottom`. */
