@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { hasEvents, hasShowcase, nav, show, site } from "@/content/site";
-import { Mark } from "./Mark";
+import { Mark, Wordmark } from "./Mark";
 
 // Always four links: planned pages take over from the everyday ones once they are public.
 const primary = [
@@ -50,7 +50,7 @@ export function Header() {
         <div className="flex items-center justify-between px-[var(--gutter)] py-5">
           <Link href="/" className="flex items-center gap-3" aria-label="DSCS home">
             <Mark className="h-10 w-auto" />
-            <span className="display text-xl">DSCS</span>
+            <Wordmark className="h-[0.95rem] w-auto" />
           </Link>
           <nav aria-label="Main" className="flex items-center gap-8 text-[0.95rem]">
             {nav
@@ -72,7 +72,7 @@ export function Header() {
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-3">
               <Mark className="h-10 w-auto" />
-              <span className="display text-xl">DSCS</span>
+              <Wordmark className="h-[0.95rem] w-auto" />
             </span>
             <button type="button" onClick={() => toggle(false)} className="nav-link py-2 font-medium">
               Close

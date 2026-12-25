@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
 import sharp from "sharp";
-import { MARK_VIEWBOX, fingerprint, toPath } from "../src/lib/mark.ts";
+import { MARK_SIZE, markSvg, wordSvg } from "../src/lib/mark.ts";
 
 /** In mm. Ask the printer for theirs; the design scales with the width. */
 const WIDTH = 20, LENGTH = 900, BLEED = 3;
@@ -27,15 +27,11 @@ const colours = { black: ["#000000", "#ffffff"], white: ["#ffffff", "#000000"] }
 // Drawn hanging, on a strap 20 wide: y is 0 behind the neck and grows down to the hook.
 const K = WIDTH / 20, END = LENGTH / 2 / K;
 
-/** The logo, `h` tall, turned the same way as the words so it reads in line with them. Starts at `bottom`. */
-function logo(bottom, h) {
-  const w = (h * 2.2) / 2.68, line = 0.095;
-  const ridges = fingerprint({ rings: 4, inner: 0.16, spacing: 0.215, breaks: false }).map(({ points, pad }) => {
-    const [x, y] = points.at(-1);
-    return `<path d="${toPath(points, 110)}"/>${pad ? `<circle cx="${x.toFixed(3)}" cy="${(-y).toFixed(3)}" r="${line * 1.05}" fill="currentColor" stroke="none"/>` : ""}`;
-  });
-  return `<g transform="translate(10 ${bottom}) rotate(-90)"><svg x="0" y="${-h / 2}" width="${w}" height="${h}" viewBox="${MARK_VIEWBOX}" overflow="visible" fill="none" stroke="currentColor" stroke-width="${line}" stroke-linecap="round">${ridges.join("")}</svg></g>`;
-}
+/** Turned the same way as the words, so it reads in line with them. Starts at `bottom` and is `h` across the strap. */
+const along = (bottom, h, w, svg) => `<g transform="translate(10 ${bottom}) rotate(-90)">${svg(`x="0" y="${-h / 2}" width="${w}" height="${h}"`)}</g>`;
+const logo = (bottom, h) => along(bottom, h, (h * MARK_SIZE[0]) / MARK_SIZE[1], (attributes) => markSvg({ attributes }));
+/** The logo's own DSCS. */
+const name = (bottom, h) => along(bottom, h, (h * 220) / 42, (attributes) => wordSvg({ gap: 56, line: 6, attributes }));
 
 /** Lines of text that read upwards, starting at `bottom`. */
 function words(bottom, size, lines) {
@@ -67,9 +63,9 @@ const block = (bottom, long, size, word) => `<g><rect class="block" x="-4" y="${
 
 // One side of each strap, from the hook up to the neck.
 const e = END - STITCH;
-const start = logo(e, 14.4) + words(e - 16, 14, ["DSCS"]);
+const start = logo(e, 14.4) + name(e - 13.5, 9.4);
 const society = (bottom) => words(bottom, 6.2, ["Department Society", "of Cyber Security"]);
-const campus = (bottom) => logo(bottom, 14.4) + words(bottom - 15.5, 9.4, ["VIT Chennai"]);
+const campus = (bottom) => logo(bottom, 14.4) + words(bottom - 13.5, 9.4, ["VIT Chennai"]);
 const halves = {
   id: [start, traces(e - 136, e - 72, [e - 120, e - 91]), society(e - 144), traces(e - 266, e - 222, [e - 244]), campus(e - 274), traces(0, e - 366, [], true)],
   member: [start, block(e - 72, 68, 11.8, "Member"), traces(e - 208, e - 149, [e - 193, e - 167]), society(e - 216), campus(e - 294), traces(0, e - 385, [], true)],

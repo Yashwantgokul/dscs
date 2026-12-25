@@ -3,15 +3,16 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import { FORM_RADIUS, PADS, RIDGES, SAMPLES, curl, formPositions, hash } from "./forms";
+import { FORM_RADIUS, PADS, PARTS, RIDGES, SAMPLES, curl, formPositions, hash } from "./forms";
 import { HACKER_EYE } from "./hacker";
 import { live } from "./live";
 import { flight } from "./flight";
 import { LANDING, opening, openingFrame, span } from "./opening";
 import { land, leave, transit } from "./print";
 import { damp, stage } from "./stage";
+import { PAD } from "@/lib/mark";
 
-const SIDES = 7;
+const SIDES = 9;
 const COUNT = RIDGES * SAMPLES;
 const tint = new THREE.Color();
 const LIGHT = new THREE.Color("#8c8c8c");
@@ -25,6 +26,7 @@ function buildGeometry() {
   const verts = COUNT * SIDES;
   const along = new Float32Array(verts);
   const seed = new Float32Array(verts);
+  const part = new Float32Array(verts * 2);
   const eye = new Float32Array(verts);
   const index: number[] = [];
   for (let i = 0; i < RIDGES; i++) {
@@ -34,6 +36,8 @@ function buildGeometry() {
         const v = c * SIDES + k;
         along[v] = j / (SAMPLES - 1);
         seed[v] = hash(i);
+        const { line, from, to } = PARTS[i];
+        part.set([from + (to - from) * along[v], hash(line + 40)], v * 2);
         eye[v] = i < HACKER_EYE.lines ? 1 : 0;
         if (j < SAMPLES - 1) {
           const a = v;
@@ -48,6 +52,7 @@ function buildGeometry() {
   geometry.setAttribute("normal", dynamic());
   geometry.setAttribute("aAlong", new THREE.BufferAttribute(along, 1));
   geometry.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
+  geometry.setAttribute("aPart", new THREE.BufferAttribute(part, 2));
   geometry.setAttribute("aEye", new THREE.BufferAttribute(eye, 1));
   geometry.setIndex(index);
   return geometry;
@@ -61,6 +66,7 @@ function sweep(geometry: THREE.BufferGeometry, centre: Float32Array, radius: num
   const N = nor.array as Float32Array;
   for (let i = 0; i < RIDGES; i++) {
     let nx = 0.03, ny = 0.05, nz = 1;
+    const last = (i + 1) * SAMPLES - 1;
     for (let j = 0; j < SAMPLES; j++) {
       const c = (i * SAMPLES + j) * 3;
       const a = j > 0 ? c - 3 : c;
@@ -80,7 +86,13 @@ function sweep(geometry: THREE.BufferGeometry, centre: Float32Array, radius: num
       nx /= nl; ny /= nl; nz /= nl;
       const bx = ty * nz - tz * ny, by = tz * nx - tx * nz, bz = tx * ny - ty * nx;
       const thick = widths ? widths[i * SAMPLES + j] : radius;
-      const r = j === 0 || j === SAMPLES - 1 ? thick * 0.35 : thick;
+      // Rounded ends. They only matter up close, so nothing is worked out further along.
+      let r = thick;
+      if (j < 9 || j > SAMPLES - 10) {
+        const e = (j < 9 ? i * SAMPLES : last) * 3;
+        const d = Math.min(1, Math.hypot(centre[c] - centre[e], centre[c + 1] - centre[e + 1], centre[c + 2] - centre[e + 2]) / (thick || 1));
+        r *= Math.max(0.35, Math.sqrt(1 - (1 - d) ** 2));
+      }
       for (let k = 0; k < SIDES; k++) {
         const ang = (k / SIDES) * Math.PI * 2;
         const ca = Math.cos(ang), sa = Math.sin(ang);
@@ -104,19 +116,20 @@ export function Ridges() {
   const pads = useRef<THREE.InstancedMesh>(null);
 
   const kit = useMemo(() => {
-    const uniforms = { uTime: { value: 0 }, uFlow: { value: 0 }, uWave: { value: 0 }, uStare: { value: 0 }, uBlink: { value: 0 } };
+    const uniforms = { uTime: { value: 0 }, uMark: { value: 0 }, uFlow: { value: 0 }, uWave: { value: 0 }, uStare: { value: 0 }, uBlink: { value: 0 } };
     const material = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.2, envMapIntensity: 1.15 });
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = shader.vertexShader
         .replace(
           "#include <common>",
-          "#include <common>\nattribute float aAlong, aSeed, aEye;\nuniform float uTime, uWave, uBlink;\nvarying float vAlong, vSeed, vEye;",
+          "#include <common>\nattribute float aAlong, aSeed, aEye;\nattribute vec2 aPart;\nuniform float uTime, uWave, uBlink, uMark;\nvarying float vAlong, vSeed, vEye;",
         )
         .replace(
           "#include <begin_vertex>",
           `#include <begin_vertex>
-          vAlong = aAlong; vSeed = aSeed; vEye = aEye;
+          // In the logo, light runs along its whole lines, not along each piece of them.
+          vAlong = mix(aAlong, aPart.x, uMark); vSeed = mix(aSeed, aPart.y, uMark); vEye = aEye;
           // The hacker shuts its eyes.
           transformed.y = mix(transformed.y, ${HACKER_EYE.y.toFixed(3)}, aEye * uBlink * 0.92);
           // Cloth: still at the pole, loosest at the far end.
@@ -216,7 +229,7 @@ export function Ridges() {
       for (let i = 0; i < RIDGES; i++) {
         const e = ((i + 1) * SAMPLES - 1) * 3;
         const shown = PADS[i] || r.form.startsWith("bus");
-        const size = shown ? pad * Math.max(radius, 0.013) * 2.1 : 0;
+        const size = shown ? pad * Math.max(radius, 0.013) * 2 * (r.form.startsWith("bus") ? 1.05 : PAD) : 0;
         matrix.makeScale(size, size, size).setPosition(current[e], current[e + 1], current[e + 2]);
         pads.current.setMatrixAt(i, matrix);
       }
@@ -255,7 +268,7 @@ export function Ridges() {
       const pads_ = flying ? 1 : 1 - span(live.out, 0.25, 0.6);
       for (let i = 0; i < RIDGES; i++) {
         const e = (i + 1) * SAMPLES - 1;
-        const size = PADS[i] ? transit.width[e] * 2.1 * pads_ : 0;
+        const size = PADS[i] ? transit.width[e] * 2 * PAD * pads_ : 0;
         matrix.makeScale(size, size, size).setPosition(transit.at[e * 3], transit.at[e * 3 + 1], transit.at[e * 3 + 2]);
         pads.current.setMatrixAt(i, matrix);
       }
@@ -273,6 +286,7 @@ export function Ridges() {
     kit.padMaterial.color.copy(tint);
     kit.uniforms.uTime.value = stage.reduced ? 0.4 : state.clock.elapsedTime;
     kit.uniforms.uFlow.value = r.flow;
+    kit.uniforms.uMark.value = (film ? film.gather(0.5) > 0.5 : r.form === "fingerprint") ? 1 : 0;
     const wave = r.form === "flag" ? 1 : 0;
     kit.uniforms.uWave.value = snap ? wave : damp(kit.uniforms.uWave.value, wave, 2, dt);
   });

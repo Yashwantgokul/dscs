@@ -1,4 +1,4 @@
-import { fingerprint, toPath } from "./mark";
+import { MARK_SIZE, STROKE, fingerprint, toPath } from "./mark";
 
 /**
  * The pages that flip past in the footer's film. Some are pictures, the rest are drawn
@@ -24,9 +24,9 @@ const print =
   (c, w, h) => {
     c.translate(w * x, h * y);
     c.rotate(turn);
-    const k = (Math.max(w, h) * size) / 2.68;
+    const k = (Math.max(w, h) * size) / MARK_SIZE[1];
     c.scale(k, k);
-    c.lineWidth = 0.044;
+    c.lineWidth = STROKE;
     c.lineCap = "round";
     c.stroke(new Path2D(fingerprint({ seed }).map((ridge) => toPath(ridge.points)).join("")));
   };

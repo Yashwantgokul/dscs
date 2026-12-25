@@ -16,39 +16,17 @@ import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
 import sharp from "sharp";
 import { list, readMembers } from "../idcard/list.mjs";
-import { MARK_VIEWBOX, fingerprint, toPath } from "../src/lib/mark.ts";
+import { MARK_SIZE, markSvg, wordSvg } from "../src/lib/mark.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const DPI = 600;
 
 // ---------------------------------------------------------------- prints
 
-/** The simple drawing of the logo, `w` wide. At 23 mm its lines are 1 mm, about the thinnest that embroiders well. */
-function logo(x, y, w) {
-  const line = 0.095, h = (w * 2.68) / 2.2;
-  const ridges = fingerprint({ rings: 4, inner: 0.16, spacing: 0.215, breaks: false }).map(({ points, pad }) => {
-    const [px, py] = points.at(-1);
-    return `<path d="${toPath(points, 110)}"/>${pad ? `<circle cx="${px.toFixed(3)}" cy="${(-py).toFixed(3)}" r="${line * 1.05}" fill="#fff" stroke="none"/>` : ""}`;
-  });
-  return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${MARK_VIEWBOX}" overflow="visible" fill="none" stroke="#fff" stroke-width="${line}" stroke-linecap="round">${ridges.join("")}</svg>`;
-}
-
-/** The full fingerprint, `w` wide. Its circuit lines run on down the back and fan out, evenly spaced. */
-function identity(x, y, w) {
-  const line = 0.042, k = w / 2.2, ridges = fingerprint();
-  const lanes = ridges.filter((r) => r.pad).sort((a, b) => a.points.at(-1)[0] - b.points.at(-1)[0]);
-  const middle = (lanes.length - 1) / 2;
-  const art = ridges.map((ridge) => {
-    const start = `M${toPath(ridge.points, 160).slice(1)}`, lane = lanes.indexOf(ridge);
-    if (lane < 0) return `<path d="${start}"/>`;
-    const from = ridge.points.at(-1)[0], to = (lane - middle) * 0.125, shift = Math.abs(to - from);
-    // Of the lines that step right, the right-most goes first, and the other way round, so none of them cross.
-    const turn = to > from ? lanes.length - 1 - lane : lane;
-    const bend = 1.27 + 0.05 * turn, end = 2.14 - 0.32 * Math.abs(to) - (lane % 2 ? 0 : 0.13);
-    return `<path d="${start}V${bend.toFixed(3)}l${(to - from).toFixed(3)} ${shift.toFixed(3)}V${end.toFixed(3)}"/><circle cx="${to.toFixed(3)}" cy="${end.toFixed(3)}" r=".05" fill="#fff" stroke="none"/>`;
-  });
-  return `<g transform="translate(${x + w / 2} ${y + 1.25 * k}) scale(${k})" fill="none" stroke="#fff" stroke-width="${line}" stroke-linecap="round" stroke-linejoin="round">${art.join("")}</g>`;
-}
+/** The logo, `h` tall, with its top left corner at x, y. At 36 mm its lines are 1 mm, about the thinnest that embroiders well. */
+const logo = (x, y, h) => markSvg({ samples: 300, attributes: `color="#fff" x="${x}" y="${y}" width="${(h * MARK_SIZE[0]) / MARK_SIZE[1]}" height="${h}"` });
+/** The logo's own DSCS, `h` tall. */
+const word = (x, y, h) => wordSvg({ gap: 57, line: 6, attributes: `color="#fff" x="${x}" y="${y}" width="${(h * 221) / 42}" height="${h}"` });
 
 /** Circuit lines like those on the neck tag, 12 mm of step in all. */
 function traces(h) {
@@ -67,9 +45,9 @@ const nameArt = (text) => `<text class="name" x="${NAME[0] / 2}" y="31" font-siz
 
 /** `size` is [width, height] in mm. */
 const prints = {
-  chest: { size: [90, 30], art: `${logo(1, 0.8, 23.3)}<text x="28.6" y="21.2" font-size="17">DSCS</text>` },
+  chest: { size: [96, 38], art: `${logo(1, 1, 36)}${word(31, 12.8, 12)}` },
   sleeve: { size: [56, 120], art: traces(120) },
-  back: { size: [250, 330], art: `${identity(32, 4, 186)}<g text-anchor="middle"><text x="125" y="324" font-size="11.6">Department Society of Cyber Security</text></g>` },
+  back: { size: [250, 290], art: `${logo(125 - 125 * (MARK_SIZE[0] / MARK_SIZE[1]), 2, 250)}<g text-anchor="middle"><text x="125" y="284" font-size="11.6">Department Society of Cyber Security</text></g>` },
 };
 
 // ---------------------------------------------------------------- shirt
@@ -130,7 +108,7 @@ const scene = `<svg viewBox="0 0 1760 940" style="width:1760px"><defs>
   <clipPath id="in-body"><path d="${body}"/></clipPath><clipPath id="in-sleeve"><path d="${sleeve}"/></clipPath>
   <filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="17"/></filter><filter id="near" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
   <filter id="drop" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-opacity=".3"/></filter></defs>
-  <rect width="1760" height="940" fill="#e9e9ec"/>${wear(front, 445, [["chest", 118, 178], ["sleeve", 313, 230, -21]])}${wear(rear, 1315, [[{ size: NAME, art: nameArt("Your name") }, 0, 118], ["back", 0, 325]])}</svg>`;
+  <rect width="1760" height="940" fill="#e9e9ec"/>${wear(front, 445, [["chest", 118, 178], ["sleeve", 313, 230, -21]])}${wear(rear, 1315, [[{ size: NAME, art: nameArt("Your name") }, 0, 118], ["back", 0, 306]])}</svg>`;
 
 // ---------------------------------------------------------------- build
 

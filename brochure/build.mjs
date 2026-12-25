@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
 import sharp from "sharp";
-import { MARK_VIEWBOX, fingerprint, toPath } from "../src/lib/mark.ts";
+import { markSvg } from "../src/lib/mark.ts";
 
 // ---------------------------------------------------------------- content
 
@@ -25,10 +25,10 @@ const contact = {
 
 /** Highest tier first. `depth` is how many of the benefits below it includes, counted from the top. */
 const tiers = [
-  { name: "Diamond", price: "Above ₹30K", depth: 14, rings: 10 },
-  { name: "Gold", price: "₹20K to ₹30K", depth: 11, rings: 7 },
-  { name: "Silver", price: "₹15K to ₹20K", depth: 7, rings: 5 },
-  { name: "Bronze", price: "Up to ₹15K", depth: 6, rings: 3 },
+  { name: "Diamond", price: "Above ₹30K", depth: 14, rings: 5 },
+  { name: "Gold", price: "₹20K to ₹30K", depth: 11, rings: 4 },
+  { name: "Silver", price: "₹15K to ₹20K", depth: 7, rings: 3 },
+  { name: "Bronze", price: "Up to ₹15K", depth: 6, rings: 2 },
 ];
 const benefits = [
   "Offer internships",
@@ -82,16 +82,12 @@ const palettes = {
 // ---------------------------------------------------------------- pictures
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = join(here, "..");
 const uri = (type, data) => `data:${type};base64,${data.toString("base64")}`;
 const font = (name) => uri("font/woff2", readFileSync(join(here, "assets", `${name}.woff2`)));
 
 /** Recolours a greyscale render along the palette, and fades the chosen edges (as fractions of the size; `clear` is left empty at the bottom). */
-async function tint(file, { tones }, { crop, width, fade = {} } = {}) {
-  let image = sharp(file).ensureAlpha();
-  if (crop) image = image.extract(crop);
-  if (width) image = image.resize({ width, kernel: "lanczos3" });
-  const { data, info } = await image.raw().toBuffer({ resolveWithObject: true });
+async function tint(file, { tones }, { fade = {} } = {}) {
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width: w, height: h } = info;
   const ease = (t) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
   const light = (i) => (0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2]) / 255;
@@ -111,16 +107,8 @@ async function tint(file, { tones }, { crop, width, fade = {} } = {}) {
   return uri("image/png", await sharp(data, { raw: { width: w, height: h, channels: 4 } }).png().toBuffer());
 }
 
-function print({ rings = 10, stroke = 0.042, box = MARK_VIEWBOX, cls = "", small = false } = {}) {
-  const ridges = small ? fingerprint({ rings: 4, inner: 0.16, spacing: 0.215, breaks: false }) : fingerprint({ rings });
-  const line = small ? 0.095 : stroke;
-  return `<svg class="${cls}" viewBox="${box}" fill="none" stroke="currentColor" stroke-width="${line}" stroke-linecap="round" aria-hidden="true">${ridges
-    .map((r) => {
-      const [x, y] = r.points.at(-1);
-      return `<path d="${toPath(r.points, 90)}"/>${r.pad ? `<circle cx="${x.toFixed(3)}" cy="${(-y).toFixed(3)}" r="${line * 1.05}" fill="currentColor" stroke="none"/>` : ""}`;
-    })
-    .join("")}</svg>`;
-}
+/** The logo. With fewer `rings` it is a smaller part of it, from the middle out. */
+const print = ({ rings, cls = "" } = {}) => markSvg({ rings, attributes: `class="${cls}"` });
 
 /** Rings spreading from the fist bump, fading from one strength to another. Units are mm. */
 function ripples(cx, cy, first, gap, count, [strong, faint]) {
@@ -234,10 +222,9 @@ function cell(row, tier) {
 const draw = (c, p) => (typeof c === "string" ? c : c(p));
 
 async function html(p) {
-  const film = (name) => join(root, "public/film", `${name}.webp`);
   const [bump, together, wave] = await Promise.all([
     tint(join(here, "assets/bump.png"), p, { fade: { bottom: 0.3, clear: 0.16 } }),
-    tint(film("together"), p, { crop: { left: 0, top: 0, width: 950, height: 720 }, width: 2000, fade: { bottom: 0.2 } }),
+    tint(join(here, "assets/together.png"), p, { fade: { bottom: 0.2 } }),
     tint(join(here, "assets/wave.png"), p),
   ]);
   const vit = uri("image/png", readFileSync(join(here, "assets/vit-chennai.png")));
@@ -250,14 +237,14 @@ async function html(p) {
   ${ripples(105, 142.5, 49.5, 7.2, 9, [0.6, 0.08])}
   <img class="bump" src="${bump}" alt="Two robots in DSCS hoodies bumping fists">
   ${ripples(105, 142.5, 15, 5.7, 6, [0.95, 0.6])}
-  <div class="brand">${print({ small: true })}<div>Department Society<br>of Cyber Security</div></div>
+  <div class="brand">${print()}<div>Department Society<br>of Cyber Security</div></div>
   <img class="vit" src="${vit}" alt="VIT Chennai">
   <h1>Sponsor<br>DSCS</h1>
   <p class="foot">Sponsorship brochure for a community of thinkers, builders and defenders shaping a more secure digital world.</p>
 </section>
 
 <section class="page light about">
-  ${print({ cls: "seal", stroke: 0.04 })}
+  ${print({ cls: "seal" })}
   <p class="label purpose">Our purpose</p>
   <h2>Beyond the classroom.<br>Into the real world.</h2>
   <p class="why">To create an environment where students can explore cybersecurity, develop practical skills, collaborate on meaningful challenges and grow into responsible security professionals.</p>
@@ -281,7 +268,7 @@ async function html(p) {
     .map((t, i) => {
       const below = ladder[i - 1];
       const w = [29, 35, 42, 52][i];
-      return `<div class="step" style="height:${[44, 50, 59, 70][i]}mm">${print({ rings: t.rings, stroke: 0.036, box: MARK_VIEWBOX, cls: "p" }).replace("<svg", `<svg style="height:${w * 1.22}mm"`)}
+      return `<div class="step" style="height:${[44, 50, 59, 70][i]}mm">${print({ rings: t.rings, cls: "p" }).replace("<svg", `<svg style="height:${w * 1.22}mm"`)}
       <div><p class="wide name">${t.name}</p><p class="soft price">${t.price}</p></div>
       <div>${below ? `<b>Everything in ${below.name}, and</b>` : ""}<ul>${benefits.slice(below?.depth ?? 0, t.depth).map((b) => `<li>${b}</li>`).join("")}</ul></div></div>`;
     })

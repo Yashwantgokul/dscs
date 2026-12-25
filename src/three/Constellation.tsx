@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import { fingerprint, resample } from "@/lib/mark";
+import { STROKE, fingerprint, lengthOf, resample } from "@/lib/mark";
 import { CARD_RATIO, chart, sky, type Chart } from "./sky";
 import { hash } from "./forms";
 import { live } from "./live";
@@ -16,13 +16,7 @@ const DEPTH = 12;
 
 /** Points spread evenly along the ridges, domed like a fingertip. */
 function printPoints() {
-  const lines = fingerprint().map((ridge) => {
-    const length = ridge.points.reduce(
-      (sum, p, i, all) => (i ? sum + Math.hypot(p[0] - all[i - 1][0], p[1] - all[i - 1][1]) : 0),
-      0,
-    );
-    return { ridge, length };
-  });
+  const lines = fingerprint().map((ridge) => ({ ridge, length: lengthOf(ridge.points) }));
   const total = lines.reduce((sum, l) => sum + l.length, 0);
   const points: THREE.Vector3[] = [];
   for (const { ridge, length } of lines) {
@@ -46,7 +40,7 @@ function useKit() {
     const away = new Float32Array(print.length * 3);
     const seed = new Float32Array(print.length);
     print.forEach((p, i) => {
-      const thick = 0.017;
+      const thick = STROKE * 0.42;
       home.set([p.x + (hash(i) - 0.5) * 2 * thick, p.y + (hash(i + 0.3) - 0.5) * 2 * thick, p.z + (hash(i + 0.6) - 0.5) * 0.07], i * 3);
       away.set([hash(i + 7.1) * 2 - 1, hash(i + 9.7) * 2 - 1, hash(i + 3.9)], i * 3);
       seed[i] = hash(i * 1.31 + 5);

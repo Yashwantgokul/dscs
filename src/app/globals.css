@@ -674,8 +674,8 @@
 }
 
 /*
- * The footer signs off. After a short film (below), signals run up the circuit lines of the logo and curl into the
- * fingerprint while it tips up to face you; a pulse leaves its core, and the name rises.
+ * The footer signs off. After a short film (below), signals run up into the logo from below and out at
+ * its top while it tips up to face you; a pulse leaves its core, and the name rises.
  * SignOff.tsx sets the state; with none, the logo is simply there, finished.
  */
 .sign {
@@ -685,8 +685,6 @@
 .sign-seat {
   --tall: 11rem;
   height: var(--tall);
-  /* The drawing has empty space either side; without it the print lines up with the page's edge. */
-  margin-inline: calc(var(--tall) * -0.092);
 }
 .sign-mark {
   height: 100%;

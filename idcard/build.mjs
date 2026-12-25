@@ -12,7 +12,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
 import sharp from "sharp";
-import { MARK_VIEWBOX, fingerprint, toPath } from "../src/lib/mark.ts";
+import { markSvg } from "../src/lib/mark.ts";
 
 // ---------------------------------------------------------------- content
 
@@ -68,17 +68,7 @@ async function tint(file, tones) {
   return uri("image/png", await sharp(data, { raw: info }).png().toBuffer());
 }
 
-/** The logo. `small` is the simpler drawing for small sizes. */
-function print(cls, small = false) {
-  const ridges = fingerprint(small ? { rings: 4, inner: 0.16, spacing: 0.215, breaks: false } : {});
-  const line = small ? 0.095 : 0.04;
-  return `<svg class="${cls}" viewBox="${MARK_VIEWBOX}" fill="none" stroke="currentColor" stroke-width="${line}" stroke-linecap="round" aria-hidden="true">${ridges
-    .map(({ points, pad }) => {
-      const [x, y] = points.at(-1);
-      return `<path d="${toPath(points, 90)}"/>${pad ? `<circle cx="${x.toFixed(3)}" cy="${(-y).toFixed(3)}" r="${line * 1.05}" fill="currentColor" stroke="none"/>` : ""}`;
-    })
-    .join("")}</svg>`;
-}
+const print = (cls = "") => markSvg({ attributes: `class="${cls}"` });
 
 /** Broken rings spreading from a point and fading out, as on the brochure's cover. Units are mm. */
 function ripples(cx, cy, first, gap, count) {
@@ -139,7 +129,7 @@ const band = (role, [background, color]) => `<div class="band" style="background
 const front = (role, colours, { robot, vit }) => `<section class="side front"><div class="card">
   ${ripples(52.5, 53, 16, 4.6, 12)}
   <img class="robot" src="${robot}" alt="A robot in a DSCS hoodie, waving">
-  <div class="brand">${print("", true)}<div>Department Society<br>of Cyber Security</div></div>
+  <div class="brand">${print()}<div>Department Society<br>of Cyber Security</div></div>
   <img class="vit" src="${vit}" alt="VIT Chennai">
   <h1>${event.name || "Event pass"}</h1>
   ${event.when ? `<p class="when">${event.when}</p>` : ""}

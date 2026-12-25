@@ -3,7 +3,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
-import { fingerprint, resample } from "@/lib/mark";
+import { PAD, STROKE, fingerprint, resample } from "@/lib/mark";
 import { INK } from "./print";
 import { HoodieBody, SleeveLower, SleeveUpper, useHoodie, type HoodieKit } from "./Hoodie";
 import { hacked } from "./hacker";
@@ -88,15 +88,15 @@ function emblemTexture(ink: string) {
   g.lineJoin = "round";
   g.strokeStyle = g.fillStyle = ink;
   // The same drawing and line weight as the 3D ridges, which rise out of this one.
-  g.lineWidth = 0.042;
+  g.lineWidth = STROKE;
   for (const ridge of fingerprint()) {
-    const pts = resample(ridge.points, 110);
+    const pts = resample(ridge.points, 160);
     g.beginPath();
     pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
     g.stroke();
     if (ridge.pad) {
       g.beginPath();
-      g.arc(pts[109][0], pts[109][1], 0.044, 0, 7);
+      g.arc(pts[159][0], pts[159][1], STROKE * PAD, 0, 7);
       g.fill();
     }
   }

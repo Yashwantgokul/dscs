@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
 import sharp from "sharp";
-import { MARK_VIEWBOX, fingerprint, toPath } from "../src/lib/mark.ts";
+import { markSvg, wordSvg } from "../src/lib/mark.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -57,7 +57,7 @@ const stickers = (pic) => ({
       <div class="fill" style="background:linear-gradient(#0a0a0a00 60%,${c.ink} 75%)"></div><p class="mid" style="top:43.6mm;font-size:13.5pt">I read<br>the source.</p>`,
   },
   fingerprint: {
-    size: [36, 44], at: [158, 128], backing: [2.6, c.ink],
+    size: [30, 45], at: [161, 127], backing: [2.6, c.ink],
     art: `<div class="fill" style="color:${c.white}">${print("fill")}</div>`,
   },
   "trust-no-input": {
@@ -67,8 +67,8 @@ const stickers = (pic) => ({
   },
   dscs: {
     size: [72, 24], at: [123, 202], corner: 12, ground: c.ink,
-    art: `<div style="left:8mm;top:4mm;width:13.2mm;height:16mm;color:${c.white}">${print("fill", true)}</div>
-      <p style="left:24.5mm;top:4.6mm;font-size:28pt">DSCS</p><p class="plain" style="left:25mm;top:15.4mm">VIT Chennai</p>`,
+    art: `<div style="left:8.5mm;top:3mm;width:11.9mm;height:18mm;color:${c.white}">${print("fill")}</div>
+      <div style="left:25mm;top:5.4mm;width:38mm;height:7.2mm">${wordSvg({ line: 6.6, attributes: `class="fill"` })}</div><p class="plain" style="left:25mm;top:15.2mm">VIT Chennai</p>`,
   },
   "bat-emblem": {
     size: [84, 40], at: [63, 246],
@@ -101,17 +101,8 @@ function lettering([w, h], text, y, size, edge, fill, rim) {
 const uri = (type, data) => `data:${type};base64,${data.toString("base64")}`;
 const font = (name) => uri("font/woff2", readFileSync(join(root, "brochure/assets", `${name}.woff2`)));
 
-/** The logo, with the dots at the ends of its lines in `dots`. `small` is the simpler drawing for small sizes. */
-function print(cls, small = false, dots = c.yellow) {
-  const ridges = fingerprint(small ? { rings: 4, inner: 0.16, spacing: 0.215, breaks: false } : {});
-  const line = small ? 0.095 : 0.042;
-  return `<svg class="${cls}" viewBox="${MARK_VIEWBOX}" fill="none" stroke="currentColor" stroke-width="${line}" stroke-linecap="round">${ridges
-    .map(({ points, pad }) => {
-      const [x, y] = points.at(-1);
-      return `<path d="${toPath(points, 110)}"/>${pad ? `<circle cx="${x.toFixed(3)}" cy="${(-y).toFixed(3)}" r="${line * 1.05}" fill="${dots}" stroke="none"/>` : ""}`;
-    })
-    .join("")}</svg>`;
-}
+/** The logo, with the dots at the ends of its lines in `dots`. */
+const print = (cls, dots = c.yellow) => markSvg({ pads: dots, samples: 300, attributes: `class="${cls}"` });
 
 /** Broken rings spreading from a point and fading out, as on the brochure's cover. Units are mm. */
 function ripples(w, h, cx, cy, first, gap, count, colour) {

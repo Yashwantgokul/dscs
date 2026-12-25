@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import ffmpeg from "ffmpeg-static";
 import puppeteer from "puppeteer-core";
 import sharp from "sharp";
-import { fingerprint, resample } from "../src/lib/mark.ts";
+import { fingerprint, resample } from "./mark.ts";
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, ".."), work = join(here, "build"), shots = join(work, "shots");
 const [format = "wide", flag, list, picture] = process.argv.slice(2);

@@ -1,4 +1,4 @@
-import { fingerprint, resample } from "@/lib/mark";
+import { CORE_Y, STROKE, resample, strands } from "@/lib/mark";
 import { hackerLine } from "./hacker";
 
 /**
@@ -24,10 +24,13 @@ export type FormName =
   | "hacker"
   | "dust";
 
-const print = fingerprint();
+/** The logo, cut into as many lines as the richer shapes need. */
+const print = strands(28);
 export const RIDGES = print.length;
 export const SAMPLES = 110;
 export const PADS = print.map((r) => r.pad);
+/** Which line of the logo each ridge is a piece of, and which part of it. */
+export const PARTS = print.map(({ line, from, to }) => ({ line, from, to }));
 
 export const PLATE_Y = [0.99, 0.33, -0.33, -0.99] as const;
 
@@ -44,8 +47,8 @@ const lanes = print
   .reduce<number[]>((order, { i }, lane) => ((order[i] = lane), order), []);
 
 const TAU = Math.PI * 2;
-/** The middle of the mark's rings. */
-export const EYE_Y = 0.3;
+/** The middle of the mark's arches. */
+export const EYE_Y = CORE_Y;
 /**
  * Where round each circle of "orbit" a ridge starts, and which way it runs. Matched
  * to its arc in the print, so the print's arcs simply grow into whole circles.
@@ -53,7 +56,6 @@ export const EYE_Y = 0.3;
 const sweepOf = print.map(({ points }) => {
   const line = resample(points, SAMPLES);
   const angle = (j: number) => Math.atan2(line[j][1] - EYE_Y, line[j][0]);
-  // Only the first part of a line that ends in a circuit run is an arc.
   const mid = Math.round(SAMPLES * 0.25);
   const turn = angle(mid + 6) - angle(mid - 6);
   const way = Math.sin(turn) < 0 ? -1 : 1;
@@ -217,11 +219,9 @@ const forms: Record<Exclude<FormName, Printed>, Form> = {
   },
   // Parallel circuit lines, lying exactly on the straightened ridges of the opening film.
   traces(i, s) {
-    // Lines that end in the rings stop short, so only circuit runs reach the bottom.
-    // They also run whichever way their arc does, so none has to turn right round.
-    const { points, pad } = print[i];
-    const along = pad || points[0][1] > points[points.length - 1][1] ? s : 1 - s;
-    const y = 1.6 - (pad ? 3.2 : 1.7) * along;
+    // They run whichever way they do in the mark, so none has to turn right round.
+    const { points } = print[i];
+    const y = 1.6 - 3.2 * (points[0][1] > points[points.length - 1][1] ? s : 1 - s);
     return [(lanes[i] - RIDGES / 2) * PITCH + bend(y), y, 0.066];
   },
   // Someone in a hood. Ridges.tsx lights the eyes.
@@ -334,7 +334,7 @@ export function curl(i: number, amount: number, out: Float32Array) {
 
 /** Line weight per form: open shapes carry a heavier line than dense ones. */
 export const FORM_RADIUS: Record<FormName, number> = {
-  fingerprint: 0.021,
+  fingerprint: STROKE / 2,
   strata: 0.011,
   helix: 0.017,
   shield: 0.0085,

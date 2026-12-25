@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { EYE_Y, RIDGES, SAMPLES, formPositions, orbitAngle } from "./forms";
+import { EYE_Y, FORM_RADIUS, RIDGES, SAMPLES, formPositions, orbitAngle } from "./forms";
 import { inOut, span } from "./opening";
 
 /**
@@ -56,7 +56,7 @@ function polarMark() {
  */
 export function leave(out: number, torso: THREE.Matrix4, size: number, lines: Float32Array, home: THREE.Matrix4, homeScale: number, radius: number, wheel: number) {
   const mark = polarMark();
-  const thin = 0.021 * chest.scale * size;
+  const thin = FORM_RADIUS.fingerprint * chest.scale * size;
   // Lines grow out of the ink instead of appearing on it.
   const swell = ease(span(out, 0, 0.07));
   const spun = wheel - TAU * Math.round(wheel / TAU);
@@ -70,7 +70,7 @@ export function leave(out: number, torso: THREE.Matrix4, size: number, lines: Fl
     const i = Math.floor(c / SAMPLES);
     const s = (c % SAMPLES) / (SAMPLES - 1);
     // Peels from the top down, like a sticker.
-    const wait = 0.12 * span(mark[c * 2] * Math.sin(mark[c * 2 + 1]), 0.95, -1.55);
+    const wait = 0.12 * span(mark[c * 2] * Math.sin(mark[c * 2 + 1]), 1.22, -1.22);
     const t = span(out, wait, wait + 0.88);
     // In front of the chest: first the mark itself, larger; then its arcs sweep round into a hoop.
     const open = ease(span(t, 0.22, 0.68));
@@ -93,7 +93,7 @@ export function leave(out: number, torso: THREE.Matrix4, size: number, lines: Fl
 
 /** The end of the opening film: the finished mark shrinks onto the hoodie. `on` runs from 0 to 1. */
 export function land(on: number, torso: THREE.Matrix4, size: number, lines: Float32Array, home: THREE.Matrix4, homeScale: number, radius: number) {
-  const thin = 0.021 * chest.scale * size;
+  const thin = FORM_RADIUS.fingerprint * chest.scale * size;
   const t = inOut(on);
   const sink = 1 - ease(span(on, 0.93, 1));
   for (let c = 0; c < COUNT; c++) {

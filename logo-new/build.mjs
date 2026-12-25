@@ -1,15 +1,17 @@
 /**
- * Builds the second DSCS logo, a fingerprint whose lines rise to the top:
+ * Builds the DSCS logo files, a fingerprint whose lines rise to the top as a circuit:
  *
  *   node logo-new/build.mjs
  *
- * Nothing else in the project uses it. Makes an SVG and a PNG in plain white and plain
- * black, with DSCS below the logo and beside it (wide), and one picture of both in white on black.
+ * Makes an SVG and a PNG in plain white and plain black: with DSCS below the logo and beside it
+ * (wide), and in brochure/logo the logo alone. Also one picture of both in white on black.
+ * The site and the print files draw the same logo from src/lib/mark.ts, so change both together.
  */
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { LETTERS } from "../src/lib/mark.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const LINE = 13, DOT = 10.5;
@@ -56,15 +58,8 @@ const lines = [
 ];
 const dots = [[0, -236], [-30, -196], [60, -168], [-150, 0], [92, -118.5], [-30, 150], [60, 190], [-90, 164], [150, 94]];
 
-// DSCS, drawn with the same kind of line: each letter is 44 wide and 36 high.
-const letters = [
-  "M0 0H28Q44 0 44 16V20Q44 36 28 36H0Z",
-  "M44 0H10Q0 0 0 9T10 18H34Q44 18 44 27T34 36H0",
-  "M44 0H16Q0 0 0 16V20Q0 36 16 36H44",
-  "M44 0H10Q0 0 0 9T10 18H34Q44 18 44 27T34 36H0",
-];
 /** The word, with its top left corner at x, y. `gap` is from the start of one letter to the next. */
-const word = (x, y, gap, size, line) => `<g transform="translate(${x} ${y}) scale(${size})" stroke-width="${line}" stroke-linecap="butt" stroke-linejoin="miter">${letters.map((d, i) => `<path d="${d}" transform="translate(${gap * i} 0)"/>`).join("")}</g>`;
+const word = (x, y, gap, size, line) => `<g transform="translate(${x} ${y}) scale(${size})" stroke-width="${line}" stroke-linecap="butt" stroke-linejoin="miter">${LETTERS.map((d, i) => `<path d="${d}" transform="translate(${gap * i} 0)"/>`).join("")}</g>`;
 
 const drawing = (ink, text) => `<g fill="none" stroke="${ink}" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="${LINE}" d="${lines.join("")}"/>${text}</g><g fill="${ink}">${dots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${DOT}"/>`).join("")}</g>`;
 const wrap = (box, art) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}"><title>DSCS</title>${art}</svg>`;
@@ -76,8 +71,13 @@ const files = {
   "wide-white": wrap("-185 -260 1175 512", drawing("#fff", beside)),
   "wide-black": wrap("-185 -260 1175 512", drawing("#000", beside)),
 };
-for (const [name, svg] of Object.entries(files)) {
-  const file = join(here, `DSCS-logo-rising-${name}`);
+const alone = "-162 -249 324 490";
+const all = [
+  ...Object.entries(files).map(([name, svg]) => [join(here, `DSCS-logo-rising-${name}`), svg]),
+  [join(here, "../brochure/logo/DSCS-fingerprint-white"), wrap(alone, drawing("#fff", ""))],
+  [join(here, "../brochure/logo/DSCS-fingerprint-black"), wrap(alone, drawing("#000", ""))],
+];
+for (const [file, svg] of all) {
   writeFileSync(`${file}.svg`, svg);
   await sharp(Buffer.from(svg), { density: 300 }).resize({ height: 3000 }).png({ compressionLevel: 9 }).toFile(`${file}.png`);
 }

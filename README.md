@@ -107,7 +107,10 @@ installed on your computer.
 | [Stickers](stickers) | `node stickers/build.mjs` | A 600 dpi PNG of each sticker, and an A4 sheet to cut out |
 | [Sponsor video](video) | `node video/build.mjs` | Wide MP4. Add `tall` for Reels and Shorts |
 
-- The logo is in [`brochure/logo`](brochure/logo), in black and white, as SVG and PNG.
+- The logo alone is in [`brochure/logo`](brochure/logo), and with DSCS below or beside it in [`logo-new`](logo-new). Both come
+  in black and white, as SVG and PNG. `node logo-new/build.mjs` makes them.
+- The sponsor video still has the first logo, kept in `video/mark.ts`. So do the robot clips in `public/film`, which the
+  video is cut from.
 - Set the event's name and date in `idcard/build.mjs` before printing ID cards. Until then they say "Event pass".
 - For member cards, list everyone in `idcard/members/list.csv` and put their photos in the same folder. It stays out of Git,
   because it holds people's details.
@@ -123,7 +126,7 @@ src/three        the 3D: robot, fingerprint lines, lighting, camera
 src/lib          the logo, and the footer's film
 public           films, still images and prepared photos
 scripts          photo and still image tools
-brochure  idcard  polo  stickers  video     print and video, see above
+brochure  idcard  logo-new  polo  stickers  video     print and video, see above
 ```
 
 ## How the 3D works
@@ -139,7 +142,7 @@ the 3D appears wherever that box is. The robot is called Sentinel.
 | `src/three/Sentinel.tsx` | The robot, built in code. Poses are in `POSES`, and `HOOD` sets how often the hood moves |
 | `src/three/Hoodie.tsx`, `hood.ts` | The hoodie with its printed logo, and the folding hood |
 | `src/three/Constellation.tsx`, `sky.ts` | The team page: its motion, and the layout of its cards |
-| `src/lib/mark.ts` | Generates the fingerprint used by the logo, the intro and the 3D |
+| `src/lib/mark.ts` | Draws the logo and its DSCS lettering, for the site, the 3D and everything in print |
 
 <details>
 <summary><b>Opening film, footer film, page films and the hidden hacker</b></summary>

@@ -17,7 +17,7 @@ import { dirname, extname, join, parse } from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
 import sharp from "sharp";
-import { MARK_VIEWBOX, fingerprint, toPath } from "../src/lib/mark.ts";
+import { markSvg } from "../src/lib/mark.ts";
 import { folder, list, readMembers } from "./list.mjs";
 
 // ---------------------------------------------------------------- content
@@ -51,17 +51,7 @@ async function portrait({ name, photo }) {
 
 const font = (name) => uri("font/woff2", readFileSync(join(assets, `${name}.woff2`)));
 
-/** The logo. `small` is the simpler drawing for small sizes. */
-function print(cls, small = false) {
-  const ridges = fingerprint(small ? { rings: 4, inner: 0.16, spacing: 0.215, breaks: false } : {});
-  const line = small ? 0.095 : 0.04;
-  return `<svg class="${cls}" viewBox="${MARK_VIEWBOX}" fill="none" stroke="currentColor" stroke-width="${line}" stroke-linecap="round" aria-hidden="true">${ridges
-    .map(({ points, pad }) => {
-      const [x, y] = points.at(-1);
-      return `<path d="${toPath(points, 90)}"/>${pad ? `<circle cx="${x.toFixed(3)}" cy="${(-y).toFixed(3)}" r="${line * 1.05}" fill="currentColor" stroke="none"/>` : ""}`;
-    })
-    .join("")}</svg>`;
-}
+const print = (cls = "") => markSvg({ attributes: `class="${cls}"` });
 
 // ---------------------------------------------------------------- cards
 
@@ -106,7 +96,7 @@ const vit = uri("image/png", readFileSync(join(assets, "vit-chennai.png")));
 const paste = `<div class="paste">Paste photo<br>35 x 45 mm</div>`;
 
 const front = (picture, panel) => `<section class="side front"><div class="card">
-  <div class="brand">${print("", true)}<div>Department Society<br>of Cyber Security</div></div>
+  <div class="brand">${print()}<div>Department Society<br>of Cyber Security</div></div>
   <img class="vit" src="${vit}" alt="VIT Chennai">
   <div class="word">Member</div>
   <div class="photo">${picture}</div>
