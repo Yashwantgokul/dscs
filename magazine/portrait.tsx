@@ -1,6 +1,6 @@
 /**
- * Byte's portraits for the magazine's front and back cover, with nothing behind him. `build.mjs byte` runs
- * this in Chrome. The poses, the camera and the lights are all here. A picture covers the whole page, bleed included.
+ * Byte's portraits for the magazine's front and back cover and for the playbook's, with nothing behind him.
+ * `draw.mjs` runs this in Chrome. The poses, the camera and the lights are all here. A picture covers the whole page, bleed included.
  */
 import { Environment, Lightformer } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
@@ -12,29 +12,42 @@ import { HoodieBody, collar as collarShape, useHoodie } from "@/three/Hoodie";
 import { skin } from "@/three/surfaces";
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-const { tile, side } = (window as any).CFG as { tile: [number, number, number, number, number, number]; side: "front" | "back" };
+const { tile, side } = (window as any).CFG as { tile: [number, number, number, number, number, number]; side: "front" | "back" | "flag" };
 
 /** Knuckle and joint say how far a finger is folded. `lean` tips it sideways and `at` moves its root, to cross two of them. */
 type Finger = { knuckle: number; joint: number; lean?: number; at?: [number, number, number] };
 const folded: Finger[] = [{ knuckle: 1.5, joint: 1.9 }, { knuckle: 1.55, joint: 1.9 }, { knuckle: 1.6, joint: 1.9 }];
-const POSES = {
+type Pose = {
+  turn: number; nod: number; look: number; tilt: number; eyes: [number, number]; happy?: number;
+  /** The raised hand: where its wrist is, how it is turned, how big it is, and where the elbow points. */
+  hand: { wrist: THREE.Vector3; yaw: number; roll: number; pitch: number; size: number; elbow: THREE.Vector3 };
+  /** Index first. */
+  fingers: Finger[];
+  thumb?: { turn: [number, number, number]; at: [number, number, number]; joint?: number };
+};
+const POSES: Record<typeof side, Pose> = {
   /** A finger to his visor. */
   front: {
     turn: -0.1, nod: 0.05, look: 0.06, tilt: 0.09, eyes: [0, 0.16],
-    /** The raised hand: where its wrist is, how it is turned, how big it is, and where the elbow points. */
     hand: { wrist: V(0.03, 0.48, 0.6), yaw: -1.15, roll: 0.03, pitch: 0, size: 1.8, elbow: V(-1, -1.5, 0.3) },
-    /** Index first. */
-    fingers: [{ knuckle: 0.02, joint: 0.06, at: [0.04, -0.056, 0] }, ...folded] as Finger[],
+    fingers: [{ knuckle: 0.02, joint: 0.06, at: [0.04, -0.056, 0] }, ...folded],
   },
   /** From behind, looking back over his shoulder, with his fingers crossed. */
   back: {
     turn: Math.PI, nod: 0.04, look: -2.42, tilt: 0.05, eyes: [0, 0.05],
     hand: { wrist: V(-0.12, -0.37, -0.6), yaw: 0.1, roll: -0.42, pitch: 0, size: 1.7, elbow: V(-1, -0.4, -0.1) },
-    fingers: [{ knuckle: 0.02, joint: 0.1, lean: -0.3, at: [0.044, -0.058, 0.014] }, { knuckle: -0.02, joint: 0.06, lean: 0.14, at: [0.014, -0.066, -0.012] }, ...folded.slice(1)] as Finger[],
+    fingers: [{ knuckle: 0.02, joint: 0.1, lean: -0.3, at: [0.044, -0.058, 0.014] }, { knuckle: -0.02, joint: 0.06, lean: 0.14, at: [0.014, -0.066, -0.012] }, ...folded.slice(1)],
+  },
+  /** Holding up the flag on the cover of the CTF playbook. */
+  flag: {
+    turn: 0, nod: -0.05, look: -0.12, tilt: 0.07, eyes: [0, 0.05], happy: 1,
+    hand: { wrist: V(-1, 0.14, 0.36), yaw: Math.PI, roll: -Math.PI / 2, pitch: 0, size: 1.85, elbow: V(-0.15, -1, -0.1) },
+    fingers: [{ knuckle: 1.15, joint: 1.75 }, { knuckle: 1.15, joint: 1.75 }, { knuckle: 1.15, joint: 1.75 }, { knuckle: 1.15, joint: 1.75 }],
+    thumb: { turn: [-1.15, 0, -0.25], at: [0.052, -0.045, 0.02], joint: 1.2 },
   },
 };
 const POSE = POSES[side];
-const CAMERA = { from: V(0, 0.478, 9), at: V(0, 0.478, 0), tall: 2.6 };
+const CAMERA = side === "flag" ? { from: V(-0.2, 0.115, 9), at: V(-0.2, 0.115, 0), tall: 6.1 } : { from: V(0, 0.478, 9), at: V(0, 0.478, 0), tall: 2.6 };
 
 /** Bends an arm so its wrist lands on `wrist`, with the elbow towards `pole`. */
 function bend(shoulder: THREE.Object3D, elbow: THREE.Object3D, from: THREE.Vector3, wrist: THREE.Vector3, pole: THREE.Vector3) {
@@ -45,6 +58,50 @@ function bend(shoulder: THREE.Object3D, elbow: THREE.Object3D, from: THREE.Vecto
   const lower = dir.clone().multiplyScalar(d).sub(at).normalize();
   shoulder.quaternion.setFromUnitVectors(down, at.clone().normalize());
   elbow.quaternion.setFromUnitVectors(down, lower.applyQuaternion(shoulder.quaternion.clone().invert()));
+}
+
+/** The pole goes through the middle of the closed hand. */
+const POLE = { x: POSES.flag.hand.wrist.x - 0.293, z: POSES.flag.hand.wrist.z + 0.066, radius: 0.02, top: 2.7, foot: -1.5 };
+/** One square of the flag, and its size in squares: 16 by 8, with a hem of half a square. */
+const SQUARE = 0.125, ACROSS = 17, DOWN = 9;
+
+/**
+ * The flag. Each row is two bytes, read from left to right: a white square is 1 and a black one is 0.
+ * `CFG.message` is what it says, 16 letters.
+ */
+function Flag() {
+  const [cloth, geometry] = useMemo(() => {
+    const message: string = (window as any).CFG.message, k = 120, canvas = document.createElement("canvas");
+    if (!/^[ -~]{16}$/.test(message)) throw new Error("The flag holds exactly 16 plain letters.");
+    canvas.width = ACROSS * k; canvas.height = DOWN * k;
+    const g = canvas.getContext("2d")!;
+    g.fillStyle = "#0d0d0d"; g.fillRect(0, 0, canvas.width, canvas.height);
+    // Thin lines between the squares, so they can be counted.
+    g.strokeStyle = "#4a4a4a"; g.lineWidth = 3;
+    for (let i = 0; i <= 16; i++) { g.beginPath(); g.moveTo((0.5 + i) * k, 0.5 * k); g.lineTo((0.5 + i) * k, 8.5 * k); g.stroke(); }
+    for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(0.5 * k, (0.5 + i) * k); g.lineTo(16.5 * k, (0.5 + i) * k); g.stroke(); }
+    g.fillStyle = "#fff";
+    [...message].forEach((letter, n) => [...letter.charCodeAt(0).toString(2).padStart(8, "0")].forEach((bit, i) => {
+      if (bit === "1") g.fillRect((0.5 + (n % 2) * 8 + i) * k + 5, (0.5 + (n >> 1)) * k + 5, k - 10, k - 10);
+    }));
+    const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 16;
+    const w = ACROSS * SQUARE, h = DOWN * SQUARE, sheet = new THREE.PlaneGeometry(w, h, 340, 180), at = sheet.attributes.position;
+    // Wind: still at the pole, and rolling more and more towards the free end.
+    for (let i = 0; i < at.count; i++) {
+      const x = at.getX(i) / w + 0.5, y = at.getY(i) / h, loose = Math.min(1, x * 1.6), wave = x * 9.5 - y * 1.1;
+      at.setXYZ(i, x * w * 0.985, y * h - 0.045 * x * x + 0.022 * loose * Math.sin(wave * 0.9 + 0.8), 0.085 * loose * Math.sin(wave));
+    }
+    sheet.computeVertexNormals();
+    return [new THREE.MeshPhysicalMaterial({ map, side: THREE.DoubleSide, roughness: 0.6, sheen: 0.25, sheenRoughness: 0.4, specularIntensity: 0.4, emissive: "#fff", emissiveMap: map, emissiveIntensity: 0.3 }), sheet];
+  }, []);
+  const metal = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#0e0e0e", metalness: 0.3, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.15 }), []);
+  return (
+    <group position={[POLE.x, 0, POLE.z]}>
+      <mesh material={metal} position={[0, (POLE.top + POLE.foot) / 2, 0]} castShadow><cylinderGeometry args={[POLE.radius, POLE.radius, POLE.top - POLE.foot, 96]} /></mesh>
+      <mesh material={metal} position={[0, POLE.top + 0.03, 0]}><sphereGeometry args={[0.05, 96, 64]} /></mesh>
+      <mesh geometry={geometry} material={cloth} position={[0.01, POLE.top - 0.05 - (DOWN * SQUARE) / 2, 0]} castShadow receiveShadow />
+    </group>
+  );
 }
 
 function Portrait() {
@@ -84,12 +141,13 @@ function Portrait() {
       f.children.find((c: any) => c.type === "Group").rotation.x = -joint;
     });
     // The thumb lies across the folded fingers.
-    groups[4].rotation.set(-0.45, 0, -0.85);
-    groups[4].position.set(0.05, -0.02, 0.035);
+    groups[4].rotation.set(...(POSE.thumb?.turn ?? [-0.45, 0, -0.85]));
+    groups[4].position.set(...(POSE.thumb?.at ?? [0.05, -0.02, 0.035]));
+    if (POSE.thumb?.joint) groups[4].children[0].children.find((c: any) => c.type === "Group").rotation.x = -POSE.thumb.joint;
 
     wear.print.emissiveIntensity = 0.5;
     const u = kit.face.uniforms;
-    u.uPower.value = 1; u.uOpen.value = 1; u.uSmile.value = 0; u.uLook.value.set(...POSE.eyes);
+    u.uPower.value = 1; u.uOpen.value = 1; u.uSmile.value = POSE.happy ?? 0; u.uLook.value.set(...POSE.eyes);
     gl.render(scene, camera);
     if (++count.current === 12) (window as any).DONE = true;
   }, 1);
@@ -101,8 +159,16 @@ function Portrait() {
     kit.sphere = new THREE.SphereGeometry(1, 96, 64);
     kit.disc = new THREE.CylinderGeometry(1, 1, 1, 160);
     kit.ring = new THREE.TorusGeometry(1, 0.13, 32, 200);
-    wear.collar = skin(collarShape(0), 440, 120);
+    const open = collarShape(0), end = V(0, 0, 0);
+    // The roll of the collar does not quite meet itself. Up close light shows through the slit, so here its end is drawn over to its start.
+    const closed: typeof open = (u, v, out) => open(u, v, out).lerp(open(u, v - 1, end), THREE.MathUtils.smoothstep(v, 0.8, 1));
+    wear.collar = skin(side === "flag" ? closed : open, 440, 120);
     wear.fabric.side = THREE.DoubleSide;
+    // The playbook's brighter room would turn his glass and his hoodie grey.
+    if (side === "flag") {
+      Object.assign(kit.glass, { specularIntensity: 0.4, clearcoat: 0.4, metalness: 0 });
+      for (const m of [wear.fabric, wear.rib, wear.cuffRib]) Object.assign(m, { sheen: 0.6, specularIntensity: 0.4 });
+    }
     // Lays a picture straight across a curved panel, `size` wide and high, so its shapes stay true.
     const flat = (g: THREE.BufferGeometry, size: (w: number, h: number) => [number, number]) => {
       g.computeBoundingBox();
@@ -116,6 +182,7 @@ function Portrait() {
   }, [kit, wear]);
 
   useMemo(() => {
+    if (side === "flag") return;
     // A wink: the eye on the viewer's right is the smiling one.
     const shader = kit.face.fragmentShader;
     kit.face.fragmentShader = shader.replace("float eye(vec2 p){", "float eye(vec2 p, float smile){").replace("mix(open, arc, uSmile)", "mix(open, arc, smile)")
@@ -127,6 +194,7 @@ function Portrait() {
     <group ref={root}>
       <HoodieBody kit={wear} collar={collar} />
       <mesh geometry={kit.hip} material={kit.ceramic} position={[0, -0.76, 0]} />
+      <mesh geometry={kit.ring} material={kit.silver} position={[0, -1.3, 0]} rotation={[Math.PI / 2, 0, 0]} scale={0.125} />
       <ArmRig kit={kit} wear={wear} side={-1} shoulder={sL} elbow={eL} />
       <ArmRig kit={kit} wear={wear} side={1} shoulder={sR} elbow={eR} />
       <mesh geometry={kit.disc} material={kit.joint} position={[0, 0.58, 0]} scale={[0.112, 0.2, 0.112]} />
@@ -149,25 +217,38 @@ function Portrait() {
   );
 }
 
-const fov = (2 * Math.atan(CAMERA.tall / 2 / CAMERA.from.z) * 180) / Math.PI;
-createRoot(document.getElementById("r")!).render(
-  <Canvas camera={{ position: CAMERA.from, fov, near: 1, far: 40 }} dpr={1} shadows={{ type: THREE.PCFShadowMap }}
-    onCreated={({ camera }: any) => { camera.lookAt(CAMERA.at); camera.setViewOffset(...tile); }}
-    gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1 }}>
-    {/* A studio with one big soft light, and black flags at the sides that draw the edges of the white helmet. */}
+/** A soft light from the front. It is six lights side by side, which makes its shadows soft. */
+const Key = ({ at: [x, y, z], power, reach = 1.6 }: { at: [number, number, number]; power: number; reach?: number }) => (
+  <>
+    {Array.from({ length: 6 }, (_, i) => (
+      <directionalLight key={i} position={[x + Math.cos(i * 1.05) * 0.9, y + Math.sin(i * 1.05) * 0.9, z + Math.cos(i * 2.1) * 0.6]} intensity={power / 6} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0006} shadow-normalBias={0.02} shadow-radius={5}>
+        <orthographicCamera attach="shadow-camera" args={[-reach, reach, reach + 0.2, 0.2 - reach, 0.1, 20]} />
+      </directionalLight>
+    ))}
+  </>
+);
+
+/** One big soft light, and black flags at the sides that draw the edges of the white helmet. */
+const Studio = () => (
+  <>
     <Environment resolution={1024} frames={1}>
-      <color attach="background" args={["#8a8a8a"]} />
+      <color attach="background" args={[side === "flag" ? "#d0d0d0" : "#8a8a8a"]} />
       <Lightformer form="rect" intensity={3.2} position={[-3, 5, 3]} target={[0, 0.8, 0]} scale={[6, 4, 1]} />
       <Lightformer form="rect" intensity={2.6} position={[4.5, 2.4, 5]} target={[0, 0.8, 0]} scale={[1.1, 4.5, 1]} />
       <Lightformer form="rect" color="#000" intensity={1} position={[-6, 0.5, -1.5]} rotation-y={Math.PI / 2} scale={[5, 9, 1]} />
       <Lightformer form="rect" color="#000" intensity={1} position={[6, 0.5, -1.5]} rotation-y={-Math.PI / 2} scale={[5, 9, 1]} />
       <Lightformer form="rect" color="#000" intensity={1} position={[0, -5, 0]} rotation-x={-Math.PI / 2} scale={[12, 12, 1]} />
     </Environment>
-    {/* The key light is six lights side by side, which makes its shadows soft. */}
-    {Array.from({ length: 6 }, (_, i) => (
-      <directionalLight key={i} position={[-3.5 + Math.cos(i * 1.05) * 0.9, 8 + Math.sin(i * 1.05) * 0.9, 4 + Math.cos(i * 2.1) * 0.6]} intensity={1.7 / 6} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0006} shadow-normalBias={0.02} shadow-radius={5}>
-        <orthographicCamera attach="shadow-camera" args={[-1.6, 1.6, 1.8, -1.4, 0.1, 20]} />
-      </directionalLight>
-    ))}
+    <Key at={[-3.5, 8, 4]} power={side === "flag" ? 2.1 : 1.7} reach={side === "flag" ? 2.9 : 1.6} />
+  </>
+);
+
+const fov = (2 * Math.atan(CAMERA.tall / 2 / CAMERA.from.z) * 180) / Math.PI;
+createRoot(document.getElementById("r")!).render(
+  <Canvas camera={{ position: CAMERA.from, fov, near: 1, far: 40 }} dpr={1} shadows={{ type: THREE.PCFShadowMap }}
+    onCreated={({ camera }: any) => { camera.lookAt(CAMERA.at); camera.setViewOffset(...tile); }}
+    gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1 }}>
+    <Studio />
     <Portrait />
+    {side === "flag" && <Flag />}
   </Canvas>);
