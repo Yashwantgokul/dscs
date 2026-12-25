@@ -47,7 +47,7 @@ const POSES: Record<typeof side, Pose> = {
   },
 };
 const POSE = POSES[side];
-const CAMERA = side === "flag" ? { from: V(-0.2, 0.115, 9), at: V(-0.2, 0.115, 0), tall: 6.1 } : { from: V(0, 0.478, 9), at: V(0, 0.478, 0), tall: 2.6 };
+const CAMERA = side === "flag" ? { from: V(-0.2, 0.42, 9), at: V(-0.2, 0.42, 0), tall: 6.9 } : { from: V(0, 0.478, 9), at: V(0, 0.478, 0), tall: 2.6 };
 
 /** Bends an arm so its wrist lands on `wrist`, with the elbow towards `pole`. */
 function bend(shoulder: THREE.Object3D, elbow: THREE.Object3D, from: THREE.Vector3, wrist: THREE.Vector3, pole: THREE.Vector3) {

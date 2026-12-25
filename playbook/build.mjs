@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
 import { PAGE, drawByte } from "../magazine/draw.mjs";
+import { LETTERS } from "../src/lib/mark.ts";
 
 // ---------------------------------------------------------------- content
 
@@ -29,6 +30,14 @@ const here = dirname(fileURLToPath(import.meta.url)), portrait = join(here, "byt
 const uri = (type, data) => `data:${type};base64,${data.toString("base64")}`;
 const font = (name) => uri("font/woff2", readFileSync(join(here, "../brochure/assets", `${name}.woff2`)));
 
+/** The logo's DSCS, stretched: every letter is `by` wider, with its corners and line weight left as they are. */
+function wideWord(by, gap, line) {
+  const widen = (d) => d.replace(/([A-Z])([^A-Z]*)/g, (_, command, numbers) => command + (numbers.match(/[\d.]+/g) ?? [])
+    .map((n, i) => (command !== "V" && i % 2 === 0 && n > 22 ? +n + by : n)).join(" "));
+  const step = 44 + by + gap;
+  return `<svg viewBox="${-line / 2} ${-line / 2} ${step * 3 + 44 + by + line} ${36 + line}" fill="none" stroke="currentColor" stroke-width="${line}" role="img" aria-label="DSCS">${LETTERS.map((d, i) => `<path d="${widen(d)}" transform="translate(${step * i} 0)"/>`).join("")}</svg>`;
+}
+
 // Laid out on the trimmed page (.cover); the background and Byte run on into the bleed around it.
 const html = () => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}, ${event}</title><style>
 @font-face{font-family:Hubot;font-weight:200 900;font-stretch:75% 125%;src:url(${font("hubot")})}
@@ -40,16 +49,19 @@ body{position:relative;width:${PAGE[0]}mm;height:${PAGE[1]}mm;overflow:hidden;ba
 .byte{position:absolute;inset:0;width:100%}
 /* The shadows Byte and the foot of the pole leave on the ground. */
 .shadow{position:absolute;background:radial-gradient(closest-side,#05050540,#0505052b 30%,#05050512 60%,#05050500)}
-.shadow.pole{left:38mm;top:234mm;width:26mm;height:3.6mm}
-.shadow.body{left:85mm;top:231mm;width:66mm;height:7mm}
+.shadow.pole{left:45.6mm;top:238.2mm;width:24mm;height:3.6mm}
+.shadow.body{left:87mm;top:235.6mm;width:60mm;height:6.4mm}
 .cover{position:absolute;left:3mm;top:3mm;width:210mm;height:297mm}
 .cover>*{position:absolute}
+/* The strip across the top runs into the bleed on three sides. DSCS is as wide as the title. */
+.strip{left:-3mm;right:-3mm;top:-3mm;height:35.8mm;padding:11mm 15mm 0;background:#050505;color:#fff}
+.strip svg{display:block;width:186mm}
 h1{left:11.2mm;bottom:25mm;font-family:Hubot,sans-serif;font-stretch:125%;font-weight:520;font-size:70.8pt;letter-spacing:-.035em;line-height:.95;white-space:nowrap}
 .line{left:12mm;right:12mm;bottom:14mm;display:flex;justify-content:space-between}
 </style></head><body>
 <div class="shadow body"></div><div class="shadow pole"></div>
 <img class="byte" src="${uri("image/png", readFileSync(portrait))}" alt="Byte, the DSCS robot, holding up a flag of black and white squares">
-<div class="cover"><h1>${title}</h1><p class="line"><span>${hint}</span><span>${event}</span></p></div>
+<div class="cover"><div class="strip">${wideWord(56, 20, 6)}</div><h1>${title}</h1><p class="line"><span>${hint}</span><span>${event}</span></p></div>
 </body></html>`;
 
 const browser = await puppeteer.launch({ channel: "chrome", headless: true, args: ["--ignore-gpu-blocklist", "--disable-gpu-watchdog"] });
