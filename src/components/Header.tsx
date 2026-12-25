@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { hasEvents, hasShowcase, nav, show, site } from "@/content/site";
+import { Film, FilmToggle } from "./Film";
 import { Mark, Wordmark } from "./Mark";
 
 // Always four links: planned pages take over from the everyday ones once they are public.
@@ -14,11 +15,39 @@ const primary = [
   hasShowcase ? "/showcase" : "/contact",
 ];
 
+/** The film each page shows in the menu, and which part of it to keep in view, from 0 (left) to 100. Home shows the logo. */
+const previews: Record<string, [film: string, keep: number]> = {
+  "/about": ["typing", 34],
+  "/team": ["bump", 37],
+  "/initiatives": ["typing", 34],
+  "/events": ["cheer", 54],
+  "/showcase": ["cheer", 54],
+  "/resources": ["code", 58],
+  "/community": ["people", 22],
+  "/contact": ["together", 12],
+};
+
+/** The same button in the bar and in the menu, so it seems to turn from one into the other. */
+function MenuButton({ label, ...rest }: { label: "Menu" | "Close" } & ComponentProps<"button">) {
+  return (
+    <button type="button" aria-label={label} className="menu-button" {...rest}>
+      <span aria-hidden className="menu-words">
+        <span>Menu</span>
+        <span>Close</span>
+      </span>
+      <span aria-hidden className="menu-lines" />
+    </button>
+  );
+}
+
 export function Header() {
   const path = usePathname();
   const menu = useRef<HTMLDialogElement>(null);
+  const closer = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
 
+  /** The page being pointed at in the menu. */
+  const [at, setAt] = useState(path);
   const [hidden, setHidden] = useState(false);
 
   // Out of the way while reading down, back as soon as you scroll up.
@@ -36,12 +65,18 @@ export function Header() {
 
   const toggle = (next: boolean) => {
     setOpen(next);
-    if (next) menu.current?.showModal();
-    else menu.current?.close();
+    if (next) setAt(path);
+    if (next) {
+      menu.current?.showModal();
+      // Left alone, some browsers start the keyboard on the film.
+      closer.current?.focus();
+    } else menu.current?.close();
     window.dispatchEvent(new CustomEvent("menu:open", { detail: next }));
   };
 
   useEffect(() => toggle(false), [path]);
+
+  const shown = nav.some((item) => item.href === at) ? at : "/";
 
   return (
     <>
@@ -60,42 +95,60 @@ export function Header() {
                   {item.label}
                 </Link>
               ))}
-            <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => toggle(true)} className="nav-link py-2 font-medium">
-              Menu
-            </button>
+            <MenuButton label="Menu" aria-haspopup="dialog" aria-expanded={open} onClick={() => toggle(true)} />
           </nav>
         </div>
       </header>
 
       <dialog ref={menu} aria-label="Site menu" onClose={() => open && toggle(false)} className="menu" data-lenis-prevent>
-        <div className="flex min-h-full flex-col px-[var(--gutter)] py-5">
+        <div className="menu-stage" aria-hidden inert>
+          {nav.map(({ href }) => {
+            const [film, keep] = previews[href] ?? [];
+            return (
+              <div key={href} data-on={shown === href} style={{ "--keep": `${keep}%` } as CSSProperties}>
+                {film ? <Film src={`/film/${film}.mp4`} active={open && shown === href} /> : <Mark variant="full" className="menu-mark" />}
+              </div>
+            );
+          })}
+        </div>
+        <div className="menu-page">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-3">
               <Mark className="h-10 w-auto" />
               <Wordmark className="h-[0.95rem] w-auto" />
             </span>
-            <button type="button" onClick={() => toggle(false)} className="nav-link py-2 font-medium">
-              Close
-            </button>
+            <MenuButton ref={closer} label="Close" onClick={() => toggle(false)} />
           </div>
-          <ul className="my-auto py-8">
-            {nav.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  onClick={() => path === item.href && toggle(false)}
-                  aria-current={path === item.href ? "page" : undefined}
-                  className="menu-item group grid items-baseline gap-x-8 py-[0.35em] lg:grid-cols-[minmax(0,1.4fr)_1fr]"
-                >
-                  <span className="display text-[clamp(1.6rem,min(4.6vw,6.6vh),4rem)] leading-none">{item.label}</span>
-                  <span className="menu-note hidden lg:block">{item.note}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <p className="text-sm text-silver">
-            {site.fullName}, {site.campus}
-          </p>
+          <nav aria-label="All pages" className="menu-list" style={{ "--n": nav.length } as CSSProperties}>
+            <ul>
+              {nav.map((item, i) => (
+                <li key={item.href} style={{ "--i": i } as CSSProperties}>
+                  <Link
+                    href={item.href}
+                    onClick={() => path === item.href && toggle(false)}
+                    onPointerEnter={() => setAt(item.href)}
+                    onFocus={() => setAt(item.href)}
+                    aria-current={path === item.href ? "page" : undefined}
+                    aria-description={item.note}
+                    data-on={shown === item.href}
+                    className="menu-item display"
+                  >
+                    {item.label}
+                    {path === item.href && <Mark className="menu-here" />}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="menu-foot">
+            <p>
+              {site.fullName}, <span className="whitespace-nowrap">{site.campus}</span>
+            </p>
+            <p key={shown} aria-hidden className="menu-note">
+              {nav.find((item) => item.href === shown)?.note}
+            </p>
+            {previews[shown] && <FilmToggle />}
+          </div>
         </div>
       </dialog>
     </>

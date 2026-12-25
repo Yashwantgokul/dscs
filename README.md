@@ -159,6 +159,8 @@ the 3D appears wherever that box is. The robot is called Sentinel.
   lists the commands. To use your own footage, replace a file in `public/film` and the `.webp` still beside it. The
   About film needs four shots of 3 seconds, one for each last word of the headline. Phones, data saver and reduced
   motion get the still, except in the showcase, where phones play clips too.
+- **Menu.** It shows a film for the page you point at. `previews` at the top of `src/components/Header.tsx` says which
+  film goes with which page.
 - **Footer film.** Timing and camera are at the top of `src/components/SignOff.tsx`. The pages that flip past are in
   `src/lib/pages.ts`, the letters in `letters.ts` and the 3D in `block.ts`. The logo that draws itself beside it is
   `src/components/Signature.tsx`, timed in `globals.css`. Once the latest event has photos, they replace the stills of
