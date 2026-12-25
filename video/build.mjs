@@ -31,12 +31,12 @@ const run = (command, args) => {
 
 // ---------------------------------------------------------------- footage and music
 
-/** Parts of the site's films, turned into 60 frames a second. One at a time: this needs a lot of memory. */
+/** Parts of the site's first films, kept in `film`, turned into 60 frames a second. One at a time: this needs a lot of memory. */
 const footage = { typing: ["practised", 0, 2.95], code: ["practised", 3, 2.95], laptop: ["practised", 6, 2.95], bump: ["practised", 9, 3], people: ["people", 4.8, 2.4] };
 for (const [name, [film, from, length]] of Object.entries(footage)) {
   if (existsSync(join(shots, `${name}_0001.jpg`))) continue;
   console.log(`preparing ${name}`);
-  run(ffmpeg, ["-y", "-v", "error", "-threads", "2", "-ss", from, "-t", length, "-i", join(root, "public/film", `${film}.mp4`), "-vf", "minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:vsbmc=1", "-an", "-threads", "1", "-q:v", "2", join(shots, `${name}_%04d.jpg`)].map(String));
+  run(ffmpeg, ["-y", "-v", "error", "-threads", "2", "-ss", from, "-t", length, "-i", join(here, "film", `${film}.mp4`), "-vf", "minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:vsbmc=1", "-an", "-threads", "1", "-q:v", "2", join(shots, `${name}_%04d.jpg`)].map(String));
 }
 const counts = {};
 for (const file of readdirSync(shots)) counts[file.split("_")[0]] = (counts[file.split("_")[0]] ?? 0) + 1;

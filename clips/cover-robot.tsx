@@ -1,0 +1,487 @@
+/** Sentinel, held still for the brochure's cover. A copy of `src/three/Sentinel.tsx` that can close its fist. */
+import { useFrame } from "@react-three/fiber";
+import { useMemo, useRef, type RefObject } from "react";
+import * as THREE from "three";
+import { PAD, STROKE, fingerprint, resample } from "@/lib/mark";
+import { INK } from "@/three/print";
+import { HoodieBody, SleeveLower, SleeveUpper, useHoodie, type HoodieKit } from "@/three/Hoodie";
+import { hoodGrip, reach, shapeHood } from "@/three/hood";
+import { live } from "@/three/live";
+import { ASSEMBLE, inOut, opening, outExpo, span } from "@/three/opening";
+import { hash } from "@/three/forms";
+import { damp, stage, type Pose } from "@/three/stage";
+import { loft, panel, rim, skin, superellipsoid, type Patch } from "@/three/surfaces";
+
+/* ---------- Form ---------- */
+
+const headShape = superellipsoid(0.45, 0.385, 0.41, 2.32, 0.06);
+const chestShape = loft(
+  [
+    [0.0, -0.46, 0.8, 0],
+    [0.2, -0.46, 0.8, 0],
+    [0.29, -0.41, 0.8, 0],
+    [0.36, -0.2, 0.78, 0.01],
+    [0.47, 0.08, 0.74, 0.03],
+    [0.52, 0.28, 0.68, 0.025],
+    [0.45, 0.44, 0.66, 0],
+    [0.24, 0.53, 0.72, -0.01],
+    [0.0, 0.54, 0.8, -0.01],
+  ],
+  2.5,
+);
+const hipShape = loft(
+  [
+    [0.0, -0.62, 1, 0],
+    [0.07, -0.61, 1, 0],
+    [0.12, -0.54, 0.98, 0],
+    [0.22, -0.3, 0.88, 0],
+    [0.3, -0.06, 0.82, 0],
+    [0.28, 0.06, 0.82, 0],
+    [0.16, 0.1, 0.85, 0],
+    [0.0, 0.1, 0.85, 0],
+  ],
+  2.4,
+);
+const forearmShape = loft(
+  [
+    [0.0, -0.47, 1, 0],
+    [0.075, -0.47, 1, 0],
+    [0.098, -0.42, 1, 0],
+    [0.112, -0.24, 1, 0],
+    [0.095, -0.08, 1, 0],
+    [0.06, -0.03, 1, 0],
+    [0.0, -0.03, 1, 0],
+  ],
+  2.3,
+);
+const upperArmShape = loft(
+  [
+    [0.0, -0.4, 1, 0],
+    [0.055, -0.39, 1, 0],
+    [0.082, -0.33, 1, 0],
+    [0.094, -0.12, 1, 0],
+    [0.07, 0.0, 1, 0],
+    [0.0, 0.02, 1, 0],
+  ],
+  2.2,
+);
+const shoulderShape = superellipsoid(0.17, 0.175, 0.17, 2.3);
+const palmShape = superellipsoid(0.066, 0.078, 0.036, 3);
+
+const VISOR: Patch = { v: 0.5, ru: 0.152, rv: 0.15, corner: 3 };
+/** A shallow seam that breaks up the chest shell. */
+const BREASTPLATE: Patch = { v: 0.585, ru: 0.158, rv: 0.215, corner: 3.2 };
+const EMBLEM: Patch = { v: 0.6, ru: 0.066, rv: 0.116, corner: 40 };
+
+/* ---------- Emblem and face ---------- */
+
+function emblemTexture(ink: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 2048;
+  // Kept in ordinary memory, so the logo survives a reset of the graphics driver.
+  const g = canvas.getContext("2d", { willReadFrequently: true })!;
+  g.translate(1024, 1024);
+  g.scale(1024 * INK, -1024 * INK);
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  g.strokeStyle = g.fillStyle = ink;
+  // The same drawing and line weight as the 3D ridges, which rise out of this one.
+  g.lineWidth = STROKE;
+  for (const ridge of fingerprint()) {
+    const pts = resample(ridge.points, 200);
+    g.beginPath();
+    pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.stroke();
+    if (ridge.pad) {
+      g.beginPath();
+      g.arc(pts[199][0], pts[199][1], STROKE * PAD, 0, 7);
+      g.fill();
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.anisotropy = 8;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+/** Sentinel's eyes: light behind glass, drawn as distance fields so they can change shape. */
+function faceMaterial() {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uLook: { value: new THREE.Vector2() },
+      uOpen: { value: 1 },
+      uSmile: { value: 0 },
+      uScan: { value: 0 },
+      uPower: { value: 0 },
+      uTime: { value: 0 },
+    },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      varying vec2 vUv;
+      uniform vec2 uLook; uniform float uOpen, uSmile, uScan, uPower, uTime;
+      float box(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+      float eye(vec2 p){
+        float h = mix(0.012, 0.19, uOpen);
+        float open = box(p, vec2(0.092, h), min(0.09, h));
+        vec2 q = p + vec2(0.0, 0.10);
+        float arc = abs(length(q) - 0.15) - 0.034;
+        arc = max(arc, -q.y + 0.03);
+        return mix(open, arc, uSmile);
+      }
+      void main(){
+        vec2 p = (vUv * 2.0 - 1.0) * vec2(1.32, 1.0) - uLook;
+        p /= 1.42;
+        float d = min(eye(p - vec2(-0.33, 0.0)), eye(p - vec2(0.33, 0.0)));
+        float aa = fwidth(d) + 0.004;
+        float core = 1.0 - smoothstep(-aa, aa, d);
+        float glow = exp(-max(d, 0.0) * 9.0) * 0.28;
+        float line = sin(uTime * 2.2) * 0.55;
+        float scan = exp(-abs(p.y * 1.42 + uLook.y - line) * 60.0) * 0.8 * uScan;
+        vec2 edge = abs(vUv * 2.0 - 1.0);
+        float mask = 1.0 - smoothstep(0.72, 0.94, max(edge.x, edge.y));
+        float a = clamp((core + glow + scan) * mask, 0.0, 1.0) * uPower;
+        gl_FragColor = vec4(vec3(1.0), a);
+      }`,
+  });
+}
+
+/* ---------- Poses ---------- */
+
+type Arm = { lift: number; out: number; bend: number; fold: number; twist: number };
+const rest: Arm = { lift: 0.06, out: 0.17, bend: 0.32, fold: 0, twist: 0 };
+/** near: the arm on the viewer's left. far: the viewer's right. */
+const POSES: Record<Pose, { near: Arm; far: Arm; nod: number; lean: number; tiltHead: number }> = {
+  idle: { near: rest, far: rest, nod: 0, lean: 0, tiltHead: 0 },
+  present: {
+    near: { lift: 0.55, out: 0.62, bend: 0.55, fold: 0.25, twist: 0.4 },
+    far: rest,
+    nod: 0.03,
+    lean: 0.03,
+    tiltHead: 0.05,
+  },
+  think: {
+    near: { lift: 0.62, out: 0.12, bend: 1.72, fold: -0.42, twist: 0 },
+    far: { lift: 0.42, out: 0.16, bend: 1.3, fold: -0.95, twist: 0 },
+    nod: 0.1,
+    lean: 0,
+    tiltHead: -0.13,
+  },
+  scan: {
+    near: { lift: 0.5, out: 0.3, bend: 1.05, fold: 0, twist: 0 },
+    far: { lift: 0.5, out: 0.3, bend: 1.05, fold: 0, twist: 0 },
+    nod: 0.08,
+    lean: 0.06,
+    tiltHead: 0,
+  },
+  hold: {
+    near: { lift: 0.25, out: 0.62, bend: 1.0, fold: 0.3, twist: -0.35 },
+    far: rest,
+    nod: 0.06,
+    lean: 0.02,
+    tiltHead: 0.06,
+  },
+  celebrate: {
+    near: { lift: 0, out: 2.45, bend: 0, fold: 0.35, twist: 0 },
+    far: { lift: 0, out: 2.45, bend: 0, fold: 0.35, twist: 0 },
+    nod: -0.12,
+    lean: -0.05,
+    tiltHead: 0,
+  },
+  wave: {
+    near: rest,
+    far: { lift: 0.3, out: 0.38, bend: 0.25, fold: 2.3, twist: 0 },
+    nod: -0.03,
+    lean: 0,
+    tiltHead: 0.11,
+  },
+};
+
+/* ---------- Parts ---------- */
+
+type Kit = ReturnType<typeof useKit>;
+
+/** Covered by the hoodie: only drawn while the opening film shows Sentinel undressed. */
+const under = { under: true };
+
+function useKit() {
+  return useMemo(() => {
+    const ceramic = new THREE.MeshPhysicalMaterial({
+      color: "#f1f1f1",
+      roughness: 0.34,
+      metalness: 0,
+      clearcoat: 1,
+      clearcoatRoughness: 0.12,
+      envMapIntensity: 0.82,
+    });
+    const glass = new THREE.MeshPhysicalMaterial({
+      color: "#020202",
+      roughness: 0.07,
+      metalness: 0.2,
+      clearcoat: 1,
+      clearcoatRoughness: 0.02,
+      envMapIntensity: 1.1,
+    });
+    const silver = new THREE.MeshStandardMaterial({ color: "#b4b4b4", metalness: 1, roughness: 0.24 });
+    const joint = new THREE.MeshStandardMaterial({ color: "#3a3a3a", metalness: 0.9, roughness: 0.42 });
+    const emblem = new THREE.MeshPhysicalMaterial({
+      map: emblemTexture("#0a0a0a"),
+      transparent: true,
+      roughness: 0.3,
+      metalness: 0.4,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    });
+    return {
+      ceramic,
+      glass,
+      silver,
+      joint,
+      emblem,
+      face: faceMaterial(),
+      head: skin(headShape, 96, 72),
+      visor: panel(headShape, VISOR, 0.012, 0.03),
+      visorRim: rim(headShape, VISOR, 0.0085, 0.001),
+      facePanel: panel(headShape, { ...VISOR, ru: VISOR.ru * 0.96, rv: VISOR.rv * 0.96 }, 0.0145),
+      chest: skin(chestShape, 96, 72),
+      breastplate: rim(chestShape, BREASTPLATE, 0.0042, -0.0012),
+      emblemPanel: panel(chestShape, EMBLEM, 0.0025),
+      hip: skin(hipShape),
+      forearm: skin(forearmShape, 40, 36),
+      upperArm: skin(upperArmShape, 40, 32),
+      shoulder: skin(shoulderShape, 48, 36),
+      palm: skin(palmShape, 32, 24),
+      finger: new THREE.CapsuleGeometry(0.0155, 0.05, 6, 14),
+      sphere: new THREE.SphereGeometry(1, 32, 24),
+      ring: new THREE.TorusGeometry(1, 0.13, 16, 64),
+      disc: new THREE.CylinderGeometry(1, 1, 1, 48),
+    };
+  }, []);
+}
+
+function Finger({ kit, x, y = -0.072, z = 0, spread = 0, curl = 0.25, size = 1, bend }: { bend?: number; kit: Kit; x: number; y?: number; z?: number; spread?: number; curl?: number; size?: number }) {
+  return (
+    <group position={[x, y, z]} rotation={[-curl, 0, spread]} scale={size}>
+      <mesh geometry={kit.finger} material={kit.ceramic} position={[0, -0.032, 0]} castShadow />
+      <group position={[0, -0.072, 0]} rotation={[-(bend ?? curl * 1.3), 0, 0]}>
+        <mesh geometry={kit.sphere} material={kit.joint} scale={0.0135} />
+        <mesh geometry={kit.finger} material={kit.ceramic} position={[0, -0.032, 0]} scale={[0.92, 0.82, 0.92]} castShadow />
+      </group>
+    </group>
+  );
+}
+
+function ArmRig({ fist, roll, kit, wear, side, shoulder, elbow }: { fist: boolean; roll: number; kit: Kit; wear: HoodieKit; side: 1 | -1; shoulder: RefObject<THREE.Group | null>; elbow: RefObject<THREE.Group | null> }) {
+  return (
+    <group position={[side * 0.6, 0.3, 0]}>
+      <mesh geometry={kit.sphere} material={kit.joint} position={[-side * 0.09, 0, 0]} scale={0.115} userData={under} />
+      <group ref={shoulder}>
+        <SleeveUpper kit={wear} />
+        <mesh geometry={kit.shoulder} material={kit.ceramic} userData={under} castShadow receiveShadow />
+        <mesh geometry={kit.ring} material={kit.silver} position={[0, -0.158, 0]} rotation={[Math.PI / 2, 0, 0]} scale={0.074} userData={under} />
+        <mesh geometry={kit.upperArm} material={kit.ceramic} position={[0, -0.12, 0]} userData={under} castShadow receiveShadow />
+        <group ref={elbow} position={[0, -0.56, 0]}>
+          <SleeveLower kit={wear} />
+          <mesh geometry={kit.sphere} material={kit.joint} scale={0.071} userData={under} castShadow />
+          <mesh geometry={kit.disc} material={kit.silver} rotation={[0, 0, Math.PI / 2]} scale={[0.05, 0.15, 0.05]} userData={under} />
+          <mesh geometry={kit.forearm} material={kit.ceramic} position={[0, -0.02, 0]} userData={under} castShadow receiveShadow />
+          <mesh geometry={kit.ring} material={kit.silver} position={[0, -0.482, 0]} rotation={[Math.PI / 2, 0, 0]} scale={0.062} />
+          <mesh geometry={kit.sphere} material={kit.joint} position={[0, -0.52, 0]} scale={0.046} />
+          <group position={[0, -0.62, 0]} rotation={[0, fist ? roll : -side * 0.9, 0]} scale={fist ? [1.4, 1.4, -1.4] : 1.25}>
+            <mesh geometry={kit.palm} material={kit.ceramic} castShadow />
+            {[-0.047, -0.016, 0.016, 0.047].map((x, i) => (
+              <Finger key={x} kit={kit} x={x} spread={fist ? 0 : x * 2.2} curl={fist ? 1.6 : 0.2 + i * 0.02} bend={fist ? 2 : undefined} size={i === 0 || i === 3 ? 0.88 : 1} />
+            ))}
+            <group position={[-side * 0.052, 0.025, 0.012]} rotation={fist ? (window as any).CFG.thumb.map((v: number, i: number) => (i ? v * -side : v)) : [-0.25, 0, -side * 0.75]}>
+              <Finger kit={kit} x={0} y={0} curl={fist ? (window as any).CFG.thumbCurl : 0.16} size={0.95} />
+            </group>
+          </group>
+        </group>
+      </group>
+    </group>
+  );
+}
+
+/* ---------- Taking apart, putting together ---------- */
+
+type Part = {
+  mesh: THREE.Object3D;
+  position: THREE.Vector3;
+  quaternion: THREE.Quaternion;
+  scale: THREE.Vector3;
+  /** Offsets in the parent's space: gathered at the core, and in the exploded view. */
+  core: THREE.Vector3;
+  apart: THREE.Vector3;
+  axis: THREE.Vector3;
+  tumble: number;
+  /** 0 to 1: when this part travels home. The core goes first, the visor last. */
+  order: number;
+};
+
+/** Work out an exploded view from where each part sits, so new parts are included for free. */
+function catalogue(body: THREE.Object3D): Part[] {
+  body.updateWorldMatrix(true, true);
+  const toBody = body.matrixWorld.clone().invert();
+  const parts: Part[] = [];
+  const groups: THREE.Object3D[] = [];
+  body.traverse((mesh) => {
+    if (!(mesh instanceof THREE.Mesh)) return;
+    const i = parts.length;
+    // Parts of one assembly tumble together, so shells lift apart in clean layers.
+    if (!groups.includes(mesh.parent!)) groups.push(mesh.parent!);
+    const j = groups.indexOf(mesh.parent!) + 60;
+    const box = mesh.geometry.boundingBox ?? (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox!);
+    const c = box.getCenter(new THREE.Vector3()).applyMatrix4(toBody.clone().multiply(mesh.matrixWorld));
+    const inverse = new THREE.Matrix3().setFromMatrix4(toBody.clone().multiply(mesh.parent!.matrixWorld)).invert();
+    const jitter = (n: number) => hash(i * 3 + n) - 0.5;
+    const apart = new THREE.Vector3(
+      c.x * 1.75 + jitter(0) * 0.22,
+      c.y * 0.82 + jitter(1) * 0.16,
+      c.z * 3.4 + jitter(2) * 0.4,
+    );
+    // The hoodie shares its centre with the chest, so hang it beside the body.
+    if (mesh.userData.cloth && Math.abs(c.x) < 0.3) apart.add(new THREE.Vector3(-1.15, 0.1, 0.5));
+    parts.push({
+      mesh,
+      position: mesh.position.clone(),
+      quaternion: mesh.quaternion.clone(),
+      scale: mesh.scale.clone(),
+      core: c.clone().negate().applyMatrix3(inverse),
+      apart: apart.applyMatrix3(inverse),
+      axis: new THREE.Vector3(hash(j) - 0.5, hash(j + 0.3) - 0.5, hash(j + 0.6) - 0.5).normalize(),
+      tumble: 0.35 + hash(j + 0.9) * 0.9,
+      order: mesh.userData.cloth
+        ? 0.86 + 0.14 * Math.min(1, Math.hypot(c.x, c.y))
+        : 0.8 * Math.min(1, (Math.hypot(c.x * 1.1, c.y * 0.75) + Math.max(0, c.z) * 0.9) / 1.35),
+    });
+  });
+  return parts;
+}
+
+const spin = new THREE.Quaternion();
+const away = new THREE.Vector3();
+
+function arrange(parts: Part[], t: number) {
+  const burst = outExpo(span(t, 0, 1.5));
+  const length = ASSEMBLE.to - ASSEMBLE.from;
+  for (const part of parts) {
+    const start = ASSEMBLE.from + part.order * length * 0.62;
+    const home = inOut(span(t, start, start + length * 0.38));
+    const loose = 1 - home;
+    away.copy(part.core).lerp(part.apart, burst).multiplyScalar(loose);
+    part.mesh.position.copy(part.position).add(away);
+    part.mesh.quaternion.copy(part.quaternion).multiply(spin.setFromAxisAngle(part.axis, loose * (part.tumble + t * 0.12)));
+    part.mesh.scale.copy(part.scale).multiplyScalar(Math.max(0.0001, Math.min(1, burst * 1.15)));
+  }
+}
+
+/* ---------- Behaviour ---------- */
+
+/** Seconds. How often Sentinel puts the hood up or takes it down, and how long that takes. */
+const HOOD = { first: 2.5, wornFor: 6, downFor: 6, action: 2.7 };
+/** Poses that leave both hands free to do it. */
+const HANDS_FREE: Pose[] = ["idle", "present"];
+const SHOULDER = { near: new THREE.Vector3(-0.6, 0.3, 0), far: new THREE.Vector3(0.6, 0.3, 0) };
+const grip = new THREE.Vector3();
+const NECK = new THREE.Vector3(0, 0.66, 0);
+const pivot = new THREE.Matrix4();
+
+export function Fig({ cfg }: any) {
+  const kit = useKit();
+  const print = useMemo(() => emblemTexture("#ffffff"), []);
+  const wear = useHoodie(print);
+  const root = useRef<THREE.Group>(null);
+  const float = useRef<THREE.Group>(null);
+  const torso = useRef<THREE.Group>(null);
+  const neck = useRef<THREE.Group>(null);
+  const nearShoulder = useRef<THREE.Group>(null);
+  const nearElbow = useRef<THREE.Group>(null);
+  const farShoulder = useRef<THREE.Group>(null);
+  const farElbow = useRef<THREE.Group>(null);
+  const collar = useRef<THREE.Mesh>(null);
+  const mind = useRef({
+    near: { ...rest },
+    far: { ...rest },
+    nod: 0,
+    lean: 0,
+    tiltHead: 0,
+    glance: 0,
+    wake: 1,
+    settled: false,
+    blinkAt: 2,
+    greeted: false,
+    parts: null as Part[] | null,
+    whole: true,
+    dressed: false,
+    hood: { up: 0, goingUp: true, clock: -1, rest: HOOD.first, neck: new THREE.Matrix4(), shaped: "" },
+  });
+
+  const centre = useMemo(() => new THREE.Vector3(), []);
+  useFrame(() => {
+    const g = root.current!;
+    g.visible = true;
+    g.position.set(cfg.x, cfg.y ?? 0, cfg.z ?? 0);
+    g.rotation.y = cfg.turn;
+    float.current!.traverse((o: any) => { if (o.userData.under) o.visible = false; });
+    torso.current!.rotation.set(cfg.lean, 0, 0);
+    neck.current!.rotation.set(cfg.nod, cfg.look, cfg.tilt);
+    neck.current!.updateMatrix();
+    const n = new THREE.Matrix4().copy(neck.current!.matrix).multiply(pivot.makeTranslation(-NECK.x, -NECK.y, -NECK.z));
+    shapeHood(wear.hood, cfg.hood, n);
+    if (collar.current?.morphTargetInfluences) collar.current.morphTargetInfluences[0] = cfg.hood;
+    for (const [arm, sh, el, side] of [[rest, nearShoulder, nearElbow, -1], [rest, farShoulder, farElbow, 1]] as any) {
+      sh.current.rotation.set(-arm.lift, side * arm.twist, side * arm.out);
+      el.current.rotation.set(-arm.bend, 0, side * arm.fold);
+    }
+    g.updateWorldMatrix(true, true);
+    const near = cfg.side < 0;
+    centre.set(cfg.fist[0], cfg.fist[1], cfg.fist[2]);
+    torso.current!.worldToLocal(centre);
+    reach((near ? nearShoulder : farShoulder).current!, (near ? nearElbow : farElbow).current!, near ? SHOULDER.near : SHOULDER.far, centre, cfg.side, 1);
+    wear.print.color.setScalar(1); wear.print.emissiveIntensity = 0.5;
+    const u = kit.face.uniforms;
+    u.uOpen.value = 1; u.uSmile.value = 1; u.uPower.value = 1; u.uLook.value.set(cfg.eyes, 0);
+  });
+
+  return (
+    <group ref={root} visible={false}>
+      <group ref={float} position={[0, 0, 0]}>
+        <group ref={torso}>
+          <HoodieBody kit={wear} collar={collar} />
+          <mesh geometry={kit.chest} material={kit.ceramic} userData={under} castShadow receiveShadow />
+          <mesh geometry={kit.breastplate} material={kit.joint} userData={under} />
+          <mesh geometry={kit.emblemPanel} material={kit.emblem} userData={under} />
+          <ArmRig fist={cfg.side < 0} roll={cfg.roll} kit={kit} wear={wear} side={-1} shoulder={nearShoulder} elbow={nearElbow} />
+          <ArmRig fist={cfg.side > 0} roll={cfg.roll} kit={kit} wear={wear} side={1} shoulder={farShoulder} elbow={farElbow} />
+
+          <mesh geometry={kit.disc} material={kit.joint} position={[0, 0.58, 0]} scale={[0.112, 0.2, 0.112]} />
+          {[0.555, 0.6, 0.645].map((y) => (
+            <mesh key={y} geometry={kit.ring} material={kit.silver} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.122, 0.122, 0.11]} />
+          ))}
+          <group ref={neck} position={[0, 0.66, 0]}>
+            <group position={[0, 0.4, 0.02]}>
+              <mesh geometry={kit.head} material={kit.ceramic} castShadow receiveShadow />
+              <mesh geometry={kit.visor} material={kit.glass} />
+              <mesh geometry={kit.visorRim} material={kit.silver} />
+              <mesh geometry={kit.facePanel} material={kit.face} renderOrder={2} />
+              {[-1, 1].map((side) => (
+                <group key={side} position={[side * 0.445, 0, -0.02]} rotation={[0, 0, Math.PI / 2]}>
+                  <mesh geometry={kit.disc} material={kit.silver} scale={[0.115, 0.05, 0.115]} />
+                  <mesh geometry={kit.disc} material={kit.ceramic} scale={[0.088, 0.075, 0.088]} />
+                </group>
+              ))}
+            </group>
+          </group>
+        </group>
+
+        {[0, 1, 2, 3].map((i) => (
+          <mesh key={i} geometry={kit.ring} material={i % 2 ? kit.silver : kit.joint} position={[0, -0.49 - i * 0.045, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.21 + i * 0.006, 0.17, 0.2]} userData={under} />
+        ))}
+        <mesh geometry={kit.disc} material={kit.joint} position={[0, -0.56, 0]} scale={[0.18, 0.24, 0.145]} userData={under} />
+        <mesh geometry={kit.hip} material={kit.ceramic} position={[0, -0.76, 0]} castShadow receiveShadow />
+        <mesh geometry={kit.ring} material={kit.silver} position={[0, -1.3, 0]} rotation={[Math.PI / 2, 0, 0]} scale={0.125} />
+      </group>
+    </group>
+  );
+}

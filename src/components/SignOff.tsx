@@ -37,12 +37,12 @@ const scale = (a: number, b: number, x: number) => a * (b / a) ** x;
 const stills: Picture[] = [
   { src: "/film/code.webp", x: 0.53 },
   { src: "/film/together.webp", x: 0.42 },
-  { src: "/film/typing.webp", x: 0.2 },
+  { src: "/film/typing.webp", x: 0.42 },
   { src: "/film/cheer.webp", x: 0.48 },
   { src: "/film/bump.webp", x: 0.45 },
 ];
 /** The page the letters come to rest on: five faces in a row. */
-const closing: Picture = { src: "/film/people.webp", x: 0.36, y: 0.3, zoom: 1.45 };
+const closing: Picture = { src: "/film/people.webp", x: 0.39, y: 0.27, zoom: 1.45 };
 
 function pictures(): Picture[] {
   const event = showcase[0] && framesOf(showcase[0]);

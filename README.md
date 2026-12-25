@@ -105,12 +105,13 @@ installed on your computer.
 | [Neck tags](idcard) | `node idcard/tag.mjs` | Lanyards for the event card and the member card, 20 x 900 mm, in black and in white. PDFs with 3 mm bleed |
 | [Black polo tee](polo) | `node polo/build.mjs` | The chest, sleeve and back prints at real size, a name print for everyone in the member list, and a picture of the shirt |
 | [Stickers](stickers) | `node stickers/build.mjs` | A 600 dpi PNG of each sticker, and an A4 sheet to cut out |
+| [Robot clips](clips) | `node clips/build.mjs` | The silent films in `public/film` and their stills. Add a clip's name to make only that one, or `brochure` for the brochure's two robot pictures |
 | [Sponsor video](video) | `node video/build.mjs` | Wide MP4. Add `tall` for Reels and Shorts |
 
 - The logo alone is in [`brochure/logo`](brochure/logo), and with DSCS below or beside it in [`logo-new`](logo-new). Both come
   in black and white, as SVG and PNG. `node logo-new/build.mjs` makes them.
-- The sponsor video still has the first logo, kept in `video/mark.ts`. So do the robot clips in `public/film`, which the
-  video is cut from.
+- The sponsor video still has the first logo. That logo is kept in `video/mark.ts`, and the clips it is cut from in
+  `video/film`, so it stays the same if you build it again.
 - Set the event's name and date in `idcard/build.mjs` before printing ID cards. Until then they say "Event pass".
 - For member cards, list everyone in `idcard/members/list.csv` and put their photos in the same folder. It stays out of Git,
   because it holds people's details.
@@ -126,7 +127,7 @@ src/three        the 3D: robot, fingerprint lines, lighting, camera
 src/lib          the logo, and the footer's film
 public           films, still images and prepared photos
 scripts          photo and still image tools
-brochure  idcard  logo-new  polo  stickers  video     print and video, see above
+brochure  clips  idcard  logo-new  polo  stickers  video     print and video, see above
 ```
 
 ## How the 3D works
@@ -154,7 +155,8 @@ the 3D appears wherever that box is. The robot is called Sentinel.
   as the visitor scrolls, and `worn: "return"` takes it back. `hold` keeps that section in place meanwhile; set the
   same number on the slot's `config` and on its `Band`.
 - **Page films.** `src/components/Film.tsx` plays the silent films behind the About and Community headlines and the
-  home page's pillars. To use your own footage, replace a file in `public/film` and the `.webp` still beside it. The
+  home page's pillars. `clips/scene.tsx` holds the scenes, and what the robot types is `TEXT` in it. `clips/build.mjs`
+  lists the commands. To use your own footage, replace a file in `public/film` and the `.webp` still beside it. The
   About film needs four shots of 3 seconds, one for each last word of the headline. Phones, data saver and reduced
   motion get the still, except in the showcase, where phones play clips too.
 - **Footer film.** Timing and camera are at the top of `src/components/SignOff.tsx`. The pages that flip past are in
