@@ -72,7 +72,7 @@ export function FindTheFlaw() {
       plates: true,
       scrollTurn: 0.35,
       ridge: { scale: 0.74, x: -0.3, tilt: 0.3, turn: 0.62 },
-      sentinel: { scale: 0.5, x: 0.76, y: -0.3, turn: -0.5, pose: "think" },
+      byte: { scale: 0.5, x: 0.76, y: -0.3, turn: -0.5, pose: "think" },
     }),
     [fixed],
   );

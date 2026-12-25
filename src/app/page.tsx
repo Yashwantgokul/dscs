@@ -1,5 +1,6 @@
 import { InitiativeList } from "@/components/InitiativeList";
 import { Intro } from "@/components/Intro";
+import { MeetByte } from "@/components/MeetByte";
 import { Partners } from "@/components/Partners";
 import { Pillars } from "@/components/Pillars";
 import { ShowcaseTeaser } from "@/components/ShowcaseTeaser";
@@ -30,7 +31,7 @@ export default function Home() {
             </Button>
           </div>
         </div>
-        <div className="order-1 lg:order-2">
+        <div className="relative order-1 lg:order-2">
           <Slot
             poster="home"
             className="h-[50svh] lg:h-[88svh]"
@@ -41,9 +42,10 @@ export default function Home() {
               hold: 0.7,
               tone: "light",
               ridge: { scale: 1.16, z: -1.6, tilt: 0.2 },
-              sentinel: { scale: 0.92, y: -0.03, turn: -0.12 },
+              byte: { scale: 0.92, y: -0.03, turn: -0.12 },
             }}
           />
+          <MeetByte className="absolute right-0 -bottom-2 lg:right-[4%] lg:bottom-[2%]" />
         </div>
       </Band>
 
@@ -69,7 +71,7 @@ export default function Home() {
             form: "orbit",
             tone: "light",
             ridge: { scale: 1.16, z: -1.6, tilt: 0.2, roll: 0.12 },
-            sentinel: { scale: 0.82, y: -0.03, turn: -0.32, pose: "present" },
+            byte: { scale: 0.82, y: -0.03, turn: -0.32, pose: "present" },
           }}
         />
       </Band>
@@ -148,7 +150,7 @@ export default function Home() {
             hold: 0.5,
             tone: "light",
             ridge: { scale: 1.16, z: -1.6, tilt: 0.2 },
-            sentinel: { scale: 0.92, y: -0.03, turn: -0.2, pose: "wave" },
+            byte: { scale: 0.92, y: -0.03, turn: -0.2, pose: "wave" },
           }}
         />
       </Band>

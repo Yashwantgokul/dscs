@@ -15,7 +15,7 @@ export default function Resources() {
           form: "strata",
           tone: "light",
           ridge: { scale: 0.8, x: -0.24, tilt: 0.5, turn: 0.6, spin: 0.12 },
-          sentinel: { scale: 0.46, x: 0.78, y: -0.42, turn: -0.4, pose: "think" },
+          byte: { scale: 0.46, x: 0.78, y: -0.42, turn: -0.4, pose: "think" },
         }}
       />
       <Band zone={false} className="py-24">

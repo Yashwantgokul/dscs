@@ -1,7 +1,7 @@
 /**
  * The DSCS logo: a fingerprint whose lines rise to the top as a circuit.
  *
- * One function feeds the logo on the site and in print, Sentinel's chest emblem and
+ * One function feeds the logo on the site and in print, Byte's chest emblem and
  * the 3D ridges, so they are always the same shape. Lines are polylines with y up,
  * roughly x -0.8..0.8 and y -1.2..1.2. The sponsor video keeps the first logo, which
  * is in video/mark.ts.

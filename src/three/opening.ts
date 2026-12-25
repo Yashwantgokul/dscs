@@ -32,7 +32,7 @@ export const SHOTS = {
 /** When the straight lines are called in to form the mark. */
 const GATHER = 5.4;
 
-/** Sentinel's own entrance, which only plays if it is on screen during a film. */
+/** Byte's own entrance, which only plays if it is on screen during a film. */
 export const ASSEMBLE = { from: 2.1, to: 4.7 };
 
 export const opening = {
@@ -40,7 +40,7 @@ export const opening = {
   playing: false,
   t: 0,
   beat: "point" as Beat,
-  /** Seconds since the finished mark set off for Sentinel's hoodie, or -1. */
+  /** Seconds since the finished mark set off for Byte's hoodie, or -1. */
   landing: -1,
 };
 /** How long the mark takes to reach the hoodie, and for the ink to settle after. */

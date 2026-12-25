@@ -133,14 +133,14 @@ brochure  clips  idcard  logo-new  polo  stickers  video     print and video, se
 ## How the 3D works
 
 One canvas sits behind the text on every page and never unmounts. Pages place an empty box in their layout, and
-the 3D appears wherever that box is. The robot is called Sentinel.
+the 3D appears wherever that box is. The robot is called Byte.
 
 | File | What it does |
 | --- | --- |
-| `src/components/Slot.tsx` | The empty box. Its `config` sets the shape, Sentinel's pose and the lighting tone |
+| `src/components/Slot.tsx` | The empty box. Its `config` sets the shape, Byte's pose and the lighting tone |
 | `src/three/Director.tsx` | Follows the boxes and blends between them on scroll and navigation |
 | `src/three/Ridges.tsx`, `forms.ts` | The fingerprint lines and every shape they can take. To add one, add a function to `forms` |
-| `src/three/Sentinel.tsx` | The robot, built in code. Poses are in `POSES`, and `HOOD` sets how often the hood moves |
+| `src/three/Byte.tsx` | The robot, built in code. Poses are in `POSES`, and `HOOD` sets how often the hood moves |
 | `src/three/Hoodie.tsx`, `hood.ts` | The hoodie with its printed logo, and the folding hood |
 | `src/three/Constellation.tsx`, `sky.ts` | The team page: its motion, and the layout of its cards |
 | `src/lib/mark.ts` | Draws the logo and its DSCS lettering, for the site, the 3D and everything in print |
@@ -151,6 +151,9 @@ the 3D appears wherever that box is. The robot is called Sentinel.
 - **Opening film, "One touch".** Timing is in `src/three/opening.ts`, the camera's path in `flight.ts`, the finger,
   print, canyons and lights in `Press.tsx`, and the words in `src/components/Intro.tsx`. It plays once per browser;
   the footer has a replay link.
+- **Turning Byte.** Visitors can drag it round on every page, and the hint for it on the home page is also a button
+  (`src/components/MeetByte.tsx`). How far it spins and how long it stays turned are in `src/three/turn.ts`. The name on
+  its back is `BYTE` in `Hoodie.tsx`.
 - **The logo leaving the hoodie.** This is in `src/three/print.ts`. A scene with `worn: "release"` lets the logo out
   as the visitor scrolls, and `worn: "return"` takes it back. `hold` keeps that section in place meanwhile; set the
   same number on the slot's `config` and on its `Band`.
@@ -164,18 +167,18 @@ the 3D appears wherever that box is. The robot is called Sentinel.
 - **Footer film.** It plays on the home page only. Timing and camera are at the top of `src/components/SignOff.tsx`. The pages that flip past are in
   `src/lib/pages.ts`, the letters in `letters.ts` and the 3D in `block.ts`. The logo that draws itself beside it is
   `src/components/Signature.tsx`, timed in `globals.css`. Once the latest event has photos, they replace the stills of
-  Sentinel. It plays once per visit to the page. **Leave the grey veil over the fast part as it is: it stops the film
+  Byte. It plays once per visit to the page. **Leave the grey veil over the fast part as it is: it stops the film
   from flashing.**
 - **Hacker.** `src/three/hacker.ts` draws the hooded hacker on the 404 page, whose eyes follow the visitor. Clicking on
-  Sentinel makes the same face break through the visor for a moment (`SHOWN` is how long). The visor's version is in
-  `faceMaterial` in `Sentinel.tsx`; change both together.
+  Byte makes the same face break through the visor for a moment (`SHOWN` is how long). The visor's version is in
+  `faceMaterial` in `Byte.tsx`; change both together.
 
 </details>
 
 ### After changing how something looks
 
 - **Still images.** Each page shows a still of its 3D first, then swaps to the live version. After changing the logo,
-  Sentinel, the lighting or a page's opening scene, run `npm run stills`, or the swap will jump. Instructions are at
+  Byte, the lighting or a page's opening scene, run `npm run stills`, or the swap will jump. Instructions are at
   the top of [`scripts/stills.mjs`](scripts/stills.mjs).
 - **Favicon.** `src/app/icon.svg` is a fixed copy of the logo. Replace it by hand if the logo changes.
 

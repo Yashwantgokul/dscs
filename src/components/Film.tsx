@@ -145,7 +145,7 @@ export function Film({
 }
 
 /**
- * Opening of a page with a film behind the headline and Sentinel in front.
+ * Opening of a page with a film behind the headline and Byte in front.
  * With `endings`, the last word changes at every cut: the film has one shot per word.
  */
 export function FilmHero({

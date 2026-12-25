@@ -10,7 +10,7 @@ import { live } from "./live";
 import { Plates } from "./Plates";
 import { Press } from "./Press";
 import { Ridges } from "./Ridges";
-import { Sentinel } from "./Sentinel";
+import { Byte } from "./Byte";
 import { stage } from "./stage";
 
 /**
@@ -105,8 +105,8 @@ export default function Scene() {
       <Press />
       <Constellation />
       <Plates />
-      <Sentinel />
-      {/* After Sentinel, so lines on the hoodie follow this frame's movement. */}
+      <Byte />
+      {/* After Byte, so lines on the hoodie follow this frame's movement. */}
       <Ridges />
       <Renderer />
     </Canvas>

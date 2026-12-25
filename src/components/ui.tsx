@@ -5,7 +5,7 @@ import type { SlotConfig, Tone } from "@/three/stage";
 
 /**
  * A full-width band. Its background sits under the 3D canvas and its content
- * above it, so Sentinel can stand still while the world behind changes colour.
+ * above it, so Byte can stand still while the world behind changes colour.
  */
 export function Band({
   tone = "light",

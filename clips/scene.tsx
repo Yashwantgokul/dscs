@@ -9,7 +9,7 @@ import { Canvas } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { useKit, ArmRig, emblemTexture, headShape, VISOR } from "@/three/Sentinel";
+import { useKit, ArmRig, emblemTexture, headShape, VISOR } from "@/three/Byte";
 import { HoodieBody, useHoodie } from "@/three/Hoodie";
 import { reach, shapeHood } from "@/three/hood";
 import { panel } from "@/three/surfaces";

@@ -262,8 +262,8 @@ export function Ridges() {
       const torso = live.torso!;
       torso.updateWorldMatrix(true, false);
       home.compose(g.position, turning.setFromEuler(g.rotation), g.scale);
-      if (flying) land(span(opening.landing, 0, LANDING.flight), torso.matrixWorld, live.sentinel.scale, current, home, r.scale, kit.radius);
-      else leave(live.out, torso.matrixWorld, live.sentinel.scale, current, home, r.scale, kit.radius, kit.wheel);
+      if (flying) land(span(opening.landing, 0, LANDING.flight), torso.matrixWorld, live.byte.scale, current, home, r.scale, kit.radius);
+      else leave(live.out, torso.matrixWorld, live.byte.scale, current, home, r.scale, kit.radius, kit.wheel);
       sweep(kit.geometry, transit.at, 0, transit.width);
       const pads_ = flying ? 1 : 1 - span(live.out, 0.25, 0.6);
       for (let i = 0; i < RIDGES; i++) {

@@ -1,7 +1,7 @@
 /**
  * The hacker: a hood, two slanted eyes and a crooked grin, and nobody in particular
  * inside. Drawn twice: from the ridges on the 404 page (the "hacker" form), and as
- * light in Sentinel's visor for a moment when someone clicks on it.
+ * light in Byte's visor for a moment when someone clicks on it.
  */
 type V3 = [number, number, number];
 type V2 = [number, number];

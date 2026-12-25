@@ -1,4 +1,4 @@
-/** Sentinel, held still for the brochure's cover. A copy of `src/three/Sentinel.tsx` that can close its fist. */
+/** Byte, held still for the brochure's cover. A copy of `src/three/Byte.tsx` that can close its fist. */
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
@@ -104,7 +104,7 @@ function emblemTexture(ink: string) {
   return texture;
 }
 
-/** Sentinel's eyes: light behind glass, drawn as distance fields so they can change shape. */
+/** Byte's eyes: light behind glass, drawn as distance fields so they can change shape. */
 function faceMaterial() {
   return new THREE.ShaderMaterial({
     transparent: true,
@@ -202,7 +202,7 @@ const POSES: Record<Pose, { near: Arm; far: Arm; nod: number; lean: number; tilt
 
 type Kit = ReturnType<typeof useKit>;
 
-/** Covered by the hoodie: only drawn while the opening film shows Sentinel undressed. */
+/** Covered by the hoodie: only drawn while the opening film shows Byte undressed. */
 const under = { under: true };
 
 function useKit() {
@@ -378,7 +378,7 @@ function arrange(parts: Part[], t: number) {
 
 /* ---------- Behaviour ---------- */
 
-/** Seconds. How often Sentinel puts the hood up or takes it down, and how long that takes. */
+/** Seconds. How often Byte puts the hood up or takes it down, and how long that takes. */
 const HOOD = { first: 2.5, wornFor: 6, downFor: 6, action: 2.7 };
 /** Poses that leave both hands free to do it. */
 const HANDS_FREE: Pose[] = ["idle", "present"];

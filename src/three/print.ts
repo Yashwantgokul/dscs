@@ -3,13 +3,13 @@ import { EYE_Y, FORM_RADIUS, RIDGES, SAMPLES, formPositions, orbitAngle } from "
 import { inOut, span } from "./opening";
 
 /**
- * The logo on Sentinel's hoodie, and its way off it. The print and the 3D lines
+ * The logo on Byte's hoodie, and its way off it. The print and the 3D lines
  * are the same drawing, so a line can lie exactly on its printed self, rise out
  * of the cloth, and go on to become the next shape.
  */
 const COUNT = RIDGES * SAMPLES;
 const TAU = Math.PI * 2;
-/** How much of the printed square the mark fills. Shared with the texture in Sentinel.tsx. */
+/** How much of the printed square the mark fills. Shared with the texture in Byte.tsx. */
 export const INK = 0.711;
 
 /** Every point of the mark on the chest, in the torso's space. Filled by Hoodie.tsx. */
@@ -24,9 +24,9 @@ const near = new THREE.Vector3();
 const flat = new THREE.Vector3();
 const from = new THREE.Vector3();
 const to = new THREE.Vector3();
-/** How far in front of the page the lines travel: clear of Sentinel's hands. */
+/** How far in front of the page the lines travel: clear of Byte's hands. */
 const FRONT = 1.7;
-/** The hoop the lines open into: wide enough to pass around Sentinel, never through. */
+/** The hoop the lines open into: wide enough to pass around Byte, never through. */
 const HOOP = 1.28;
 
 /** The mark in polar form around the middle of its rings: radius, then angle without jumps. */
@@ -80,7 +80,7 @@ export function leave(out: number, torso: THREE.Matrix4, size: number, lines: Fl
     flat.x += r * Math.cos(angle);
     flat.y += r * Math.sin(angle);
     near.set(chest.at[a], chest.at[a + 1], chest.at[a + 2]).applyMatrix4(torso).lerp(flat, ease(span(t, 0, 0.36)));
-    // Back past Sentinel first, and only then in to the scene's own shape.
+    // Back past Byte first, and only then in to the scene's own shape.
     p.set(lines[a], lines[a + 1], lines[a + 2]).applyMatrix4(home);
     const inward = ease(span(t, 0.78, 1));
     near.x += (p.x - near.x) * inward;
@@ -100,7 +100,7 @@ export function land(on: number, torso: THREE.Matrix4, size: number, lines: Floa
     const a = c * 3;
     near.set(chest.at[a], chest.at[a + 1], chest.at[a + 2]).applyMatrix4(torso);
     p.set(lines[a], lines[a + 1], lines[a + 2]).applyMatrix4(home).lerp(near, t);
-    // Stay in front of Sentinel, who is walking in underneath.
+    // Stay in front of Byte, who is walking in underneath.
     p.z += Math.sin(Math.PI * t) * 1.5;
     p.toArray(transit.at, a);
     transit.width[c] = sink * (radius * homeScale + (thin - radius * homeScale) * t);

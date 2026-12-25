@@ -27,7 +27,7 @@ export default function About() {
           worn: "release",
           tone: "dark",
           ridge: { scale: 1.16, z: -1.6, tilt: 0.2 },
-          sentinel: { scale: 0.92, y: -0.03, turn: -0.35, pose: "present" },
+          byte: { scale: 0.92, y: -0.03, turn: -0.35, pose: "present" },
         }}
       />
       <Band tone="dark" zone={false} className="grid gap-16 py-28 lg:grid-cols-2">

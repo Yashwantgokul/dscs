@@ -12,6 +12,7 @@ import { live } from "./live";
 import { ASSEMBLE, inOut, opening, outExpo, span } from "./opening";
 import { hash } from "./forms";
 import { damp, stage, type Pose } from "./stage";
+import { turn } from "./turn";
 import { loft, panel, rim, skin, superellipsoid, type Patch } from "./surfaces";
 
 /* ---------- Form ---------- */
@@ -106,7 +107,7 @@ function emblemTexture(ink: string) {
   return texture;
 }
 
-/** Sentinel's eyes: light behind glass, drawn as distance fields so they can change shape. */
+/** Byte's eyes: light behind glass, drawn as distance fields so they can change shape. */
 function faceMaterial() {
   return new THREE.ShaderMaterial({
     transparent: true,
@@ -225,7 +226,7 @@ const POSES: Record<Pose, { near: Arm; far: Arm; nod: number; lean: number; tilt
 
 type Kit = ReturnType<typeof useKit>;
 
-/** Covered by the hoodie: only drawn while the opening film shows Sentinel undressed. */
+/** Covered by the hoodie: only drawn while the opening film shows Byte undressed. */
 const under = { under: true };
 
 function useKit() {
@@ -401,16 +402,18 @@ function arrange(parts: Part[], t: number) {
 
 /* ---------- Behaviour ---------- */
 
-/** Seconds. How often Sentinel puts the hood up or takes it down, and how long that takes. */
+/** Seconds. How often Byte puts the hood up or takes it down, and how long that takes. */
 const HOOD = { first: 2.5, wornFor: 6, downFor: 6, action: 2.7 };
 /** Poses that leave both hands free to do it. */
 const HANDS_FREE: Pose[] = ["idle", "present"];
 const SHOULDER = { near: new THREE.Vector3(-0.6, 0.3, 0), far: new THREE.Vector3(0.6, 0.3, 0) };
-const grip = new THREE.Vector3();
+const edge = new THREE.Vector3();
+/** How much further than its body Byte can be taken hold of, arms included. */
+const GRIP = 1.45;
 const NECK = new THREE.Vector3(0, 0.66, 0);
 const pivot = new THREE.Matrix4();
 
-export function Sentinel() {
+export function Byte() {
   const kit = useKit();
   const print = useMemo(() => emblemTexture("#ffffff"), []);
   const wear = useHoodie(print);
@@ -436,33 +439,93 @@ export function Sentinel() {
     greeted: false,
     parts: null as Part[] | null,
     whole: true,
+    out: 1,
     dressed: false,
     hood: { up: 0, goingUp: true, clock: -1, rest: HOOD.first, neck: new THREE.Matrix4(), shaped: "" },
   });
 
-  // A secret: click on Sentinel and something else looks out for a moment. The canvas lies under
-  // the page and never gets the click itself, so work out from the window's whether it landed.
+  // Byte can be dragged round, and clicking on it has a secret: something else looks out for a
+  // moment. The canvas lies under the page and never gets the pointer itself, so work out from
+  // the window's events whether they landed.
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
   useEffect(() => {
     const ray = new THREE.Raycaster();
     const at = new THREE.Vector2();
     const ball = new THREE.Sphere();
-    const click = (e: MouseEvent) => {
-      if (!root.current?.visible || !neck.current || !torso.current || opening.playing || !live.anything) return;
-      if (e.target instanceof Element && e.target.closest("a, button, input, textarea, select, label, summary, video, [role=button]")) return;
+    const page = document.documentElement;
+    const touches = (e: MouseEvent, reach = 1) => {
+      if (!root.current?.visible || !neck.current || !torso.current || opening.playing || !live.anything) return false;
+      if (e.target instanceof Element && e.target.closest("a, button, input, textarea, select, label, summary, video, dialog, [role=button]")) return false;
       const box = canvas.getBoundingClientRect();
       at.set(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2);
       ray.setFromCamera(at, camera);
       const hit = (part: THREE.Object3D, y: number, size: number) => {
         part.localToWorld(ball.center.set(0, y, 0));
-        ball.radius = size * live.sentinel.scale;
+        ball.radius = size * reach * live.byte.scale;
         return ray.ray.intersectsSphere(ball);
       };
-      if (hit(neck.current, 0.4, 0.5) || hit(torso.current, 0.1, 0.55)) hacked.start();
+      return hit(neck.current, 0.4, 0.5) || hit(torso.current, 0.1, 0.55) || (reach > 1 && hit(torso.current, -0.75, 0.45));
+    };
+    const click = (e: MouseEvent) => {
+      if (!turn.dragged && touches(e)) hacked.start();
+    };
+
+    let grip: { id: number; x: number; y: number; at: number } | null = null;
+    const show = (cursor: "" | "open" | "closed") => {
+      if ((page.dataset.grab ?? "") === cursor) return;
+      if (cursor) page.dataset.grab = cursor;
+      else delete page.dataset.grab;
+    };
+    const down = (e: PointerEvent) => {
+      turn.dragged = false;
+      // Fingers are not that exact: anywhere in Byte's place on the page will do.
+      const beside = e.pointerType === "touch" && root.current?.visible && !opening.playing && e.target instanceof Element && e.target.closest("[data-byte]");
+      if (!e.isPrimary || e.button || !(beside || touches(e, GRIP))) return;
+      grip = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp };
+    };
+    const move = (e: PointerEvent) => {
+      if (!grip) {
+        if (e.pointerType !== "touch") show(touches(e, GRIP) ? "open" : "");
+        return;
+      }
+      if (e.pointerId !== grip.id) return;
+      const dx = e.clientX - grip.x;
+      const dy = e.clientY - grip.y;
+      // A press may tremble, and a finger going up or down is scrolling.
+      if (!turn.dragged && (Math.hypot(dx, dy) < 4 || (e.pointerType === "touch" && Math.abs(dx) < Math.abs(dy)))) return;
+      if (e.pointerType !== "touch") show("closed");
+      // Its chest keeps up with the pointer.
+      const visible = 2 * 12 * Math.tan(((camera as THREE.PerspectiveCamera).fov * Math.PI) / 360);
+      const pixels = (canvas.clientHeight / visible) * live.byte.scale * 0.5;
+      turn.drag(dx / pixels, dy / pixels / 2, (e.timeStamp - grip.at) / 1000);
+      grip = { id: grip.id, x: e.clientX, y: e.clientY, at: e.timeStamp };
+    };
+    const up = (e: PointerEvent) => {
+      if (grip?.id !== e.pointerId) return;
+      if (turn.held) turn.release(e.timeStamp - grip.at > 90);
+      grip = null;
+      show("");
+    };
+    // Dragging must not select the words it passes over.
+    const press = (e: MouseEvent) => {
+      if (grip) e.preventDefault();
     };
     window.addEventListener("click", click);
-    return () => window.removeEventListener("click", click);
+    window.addEventListener("pointerdown", down);
+    window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    window.addEventListener("mousedown", press);
+    return () => {
+      window.removeEventListener("click", click);
+      window.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      window.removeEventListener("mousedown", press);
+      show("");
+    };
   }, [camera, canvas]);
 
   useFrame((state, delta) => {
@@ -471,7 +534,7 @@ export function Sentinel() {
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
     const m = mind.current;
-    const s = live.sentinel;
+    const s = live.byte;
     const still = stage.reduced;
     // First appearance: take up the pose at once, matching the still image.
     const rate = still || !m.settled ? 1000 : 4.2;
@@ -497,7 +560,11 @@ export function Sentinel() {
     wear.print.opacity = live.print.seen;
     g.position.set(s.x, s.y, 0.4);
     g.scale.setScalar(s.scale);
-    g.rotation.y = s.turn;
+    // While scrolling takes the logo off the hoodie or back, it needs the chest in front.
+    const leaving = !turn.held && live.out > 0.01 && live.out < 0.99 && Math.abs(live.out - m.out) > 5e-4;
+    m.out = live.out;
+    const turned = turn.advance(dt, still, opening.playing || leaving);
+    g.rotation.set(turn.tilt, s.turn + turned, 0);
 
     // Nothing under the hoodie needs drawing once it is on.
     if (m.dressed !== built) {
@@ -532,14 +599,15 @@ export function Sentinel() {
     float.current.rotation.z = still ? 0 : Math.sin(t * 0.7) * 0.008;
 
     // Eyes lead, head follows, body last. That order is what makes it feel attentive.
-    const lookX = live.look.x;
+    // Seen from behind, what is to the visitor's right is to Byte's left.
+    const lookX = live.look.x * Math.cos(turned);
     const lookY = live.look.y;
     torso.current.rotation.set(m.lean - lookY * 0.03, lookX * 0.13, 0);
     torso.current.scale.set(1 + breath * 0.004, 1, 1 + breath * 0.012);
     // While holding something, attention is split between it and the visitor.
     const glance = s.pose === "hold" ? -0.22 : 0;
     m.glance = damp(m.glance, glance, rate, dt);
-    neck.current.rotation.set(m.nod - lookY * 0.24, lookX * 0.46 - s.turn * 0.35 + m.glance, m.tiltHead - lookX * 0.05);
+    neck.current.rotation.set(m.nod - lookY * 0.24, lookX * 0.46 - s.turn * 0.35 + m.glance - Math.sin(turned) * 0.5, m.tiltHead - lookX * 0.05);
 
     const pair = [
       [m.near, nearShoulder.current, nearElbow.current, -1],
@@ -589,7 +657,7 @@ export function Sentinel() {
         ["near", nearShoulder.current, nearElbow.current, -1],
         ["far", farShoulder.current, farElbow.current, 1],
       ] as const) {
-        if (shoulder && elbow) reach(shoulder, elbow, SHOULDER[side], hoodGrip(hood.up, sign, hood.neck, grip), sign, holding);
+        if (shoulder && elbow) reach(shoulder, elbow, SHOULDER[side], hoodGrip(hood.up, sign, hood.neck, edge), sign, holding);
       }
     }
 
@@ -601,7 +669,7 @@ export function Sentinel() {
       if (since > 0 && since < 0.2) open = Math.abs(since / 0.1 - 1);
       if (since >= 0.2) m.blinkAt = t + (Math.random() < 0.18 ? 0.12 : 2.2 + Math.random() * 3.8);
     }
-    const happy = s.pose === "celebrate" || s.pose === "wave" ? 1 : 0;
+    const happy = turn.held || s.pose === "celebrate" || s.pose === "wave" ? 1 : 0;
     u.uOpen.value = open * (s.pose === "scan" ? 0.62 : 1);
     u.uSmile.value = damp(u.uSmile.value, happy, rate * 2, dt);
     u.uScan.value = damp(u.uScan.value, s.pose === "scan" && !still ? 1 : 0, rate, dt);

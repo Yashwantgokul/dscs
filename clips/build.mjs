@@ -42,7 +42,7 @@ async function pack(file) {
     plugins: [{ name: "site", setup(b) {
       b.onResolve({ filter: /^@\// }, (a) => { const p = join(root, "src", a.path.slice(2)); return { path: normalize([".tsx", ".ts"].map((e) => p + e).find(existsSync)) }; });
       // The robot's parts are private to its file; the clips need to pose them.
-      b.onLoad({ filter: /Sentinel\.tsx$/ }, (a) => ({ loader: "tsx", contents: `${readFileSync(a.path, "utf8")}\nexport { useKit, ArmRig, emblemTexture, headShape, VISOR };` }));
+      b.onLoad({ filter: /Byte\.tsx$/ }, (a) => ({ loader: "tsx", contents: `${readFileSync(a.path, "utf8")}\nexport { useKit, ArmRig, emblemTexture, headShape, VISOR };` }));
     } }],
   });
   return out.outputFiles[0].text;

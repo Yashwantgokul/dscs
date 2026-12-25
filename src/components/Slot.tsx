@@ -44,7 +44,7 @@ export function Slot({ config, className = "", poster }: { config: SlotConfig; c
   }, [config]);
 
   return (
-    <div ref={ref} className={`${className} ${poster ? "slot-still" : ""}`} data-poster={poster} aria-hidden>
+    <div ref={ref} className={`${className} ${poster ? "slot-still" : ""} ${config.byte ? "touch-pan-y" : ""}`} data-poster={poster} data-byte={config.byte ? "" : undefined} aria-hidden>
       {still ? (
         <picture>
           <source media="(min-width: 64rem)" srcSet={`/stills/${still}.webp`} />

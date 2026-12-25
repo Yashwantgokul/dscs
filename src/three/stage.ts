@@ -18,15 +18,15 @@ export type SlotConfig = {
     scale?: number; x?: number; y?: number; z?: number; tilt?: number; turn?: number;
     /** Turning on the spot, like a globe. Sweeps through anything standing at its centre. */
     spin?: number;
-    /** Turning like a wheel. Use this one behind Sentinel, so ridges never pass through it. */
+    /** Turning like a wheel. Use this one behind Byte, so ridges never pass through it. */
     roll?: number;
   };
   /** How far the ridges turn while the zone scrolls past. */
   scrollTurn?: number;
-  /** Omit to keep Sentinel out of this scene. */
-  sentinel?: { scale?: number; x?: number; y?: number; turn?: number; pose?: Pose };
+  /** Omit to keep Byte out of this scene. */
+  byte?: { scale?: number; x?: number; y?: number; turn?: number; pose?: Pose };
   /**
-   * The logo is worn on Sentinel's hoodie here. "release" lets its lines out as the
+   * The logo is worn on Byte's hoodie here. "release" lets its lines out as the
    * visitor scrolls away; "return" gathers them back in as the scene arrives.
    */
   worn?: "release" | "return";
@@ -69,7 +69,7 @@ export const stage = {
   reduced: false,
 };
 
-/** Ask Sentinel to act for a moment, whatever scene it is in. */
+/** Ask Byte to act for a moment, whatever scene it is in. */
 export function react(pose: Pose, ms = 2600) {
   stage.reaction = { pose, until: performance.now() + ms };
 }

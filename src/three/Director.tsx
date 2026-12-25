@@ -77,7 +77,7 @@ export function Director() {
     const s = { x: 0, y: 0, scale: 0, turn: 0 };
     let dark = 0;
     let onScreen = false;
-    let sentinelScale = 0;
+    let byteScale = 0;
     const exit = world.width / 2 + 1.6;
 
     for (const slot of stage.slots) {
@@ -101,13 +101,13 @@ export function Director() {
       r.flow += w * (c.flow ?? 0);
       dark += w * (c.tone === "dark" ? 1 : 0);
       if (c.plates) p.weight += w;
-      const body = c.sentinel;
+      const body = c.byte;
       s.x += w * (body ? x + (body.x ?? 0) * half : exit);
       s.y += w * (y + (body?.y ?? 0) * half);
       s.turn += w * (body?.turn ?? -0.6);
       if (body) {
         s.scale += w * (half / 1.32) * (body.scale ?? 1);
-        sentinelScale += w;
+        byteScale += w;
       }
     }
 
@@ -126,13 +126,13 @@ export function Director() {
     Object.assign(live.print, inkFor(live.out, l));
     live.print.admire = l >= 0 ? span(l, 0.9, 1.3) * (1 - span(l, 2, 2.6)) : lead.current!.config.worn ? Math.sin(Math.PI * span(live.out, 0, 0.5)) : 0;
     Object.assign(live.plates, { weight: p.weight, x: r.x, y: r.y, scale: r.scale });
-    live.sentinel.x = s.x;
-    live.sentinel.y = s.y;
-    live.sentinel.turn = s.turn;
-    if (sentinelScale > 0.01) live.sentinel.scale = s.scale / sentinelScale;
-    live.sentinel.present = s.x < exit - 0.05 && onScreen;
+    live.byte.x = s.x;
+    live.byte.y = s.y;
+    live.byte.turn = s.turn;
+    if (byteScale > 0.01) live.byte.scale = s.scale / byteScale;
+    live.byte.present = s.x < exit - 0.05 && onScreen;
     const reacting = stage.reaction.pose && performance.now() < stage.reaction.until;
-    live.sentinel.pose = reacting ? stage.reaction.pose! : (lead.current!.config.worn && live.out > 0.12 ? "present" : (lead.current!.config.sentinel?.pose ?? "idle"));
+    live.byte.pose = reacting ? stage.reaction.pose! : (lead.current!.config.worn && live.out > 0.12 ? "present" : (lead.current!.config.byte?.pose ?? "idle"));
 
     // Without a cursor (touch, or an idle mouse) the gaze wanders on its own.
     const t = state.clock.elapsedTime;

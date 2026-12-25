@@ -35,7 +35,7 @@ const mix = (a: number, b: number, x: number) => a + (b - a) * x;
 /** Like `mix`, for sizes: every step multiplies by the same amount, which reads as steady motion. */
 const scale = (a: number, b: number, x: number) => a * (b / a) ** x;
 
-/** Sentinel, until the latest event has photos of its own. */
+/** Byte, until the latest event has photos of its own. */
 const stills: Picture[] = [
   { src: "/film/code.webp", x: 0.53 },
   { src: "/film/together.webp", x: 0.42 },

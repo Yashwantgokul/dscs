@@ -36,6 +36,12 @@
   :disabled {
     cursor: var(--arrow);
   }
+  html[data-grab="open"] {
+    cursor: grab;
+  }
+  html[data-grab="closed"] {
+    cursor: grabbing;
+  }
   a[href],
   button:enabled,
   select:enabled,
@@ -120,6 +126,37 @@
   }
   .link:hover {
     text-underline-offset: 0.5em;
+  }
+  .meet-byte {
+    display: grid;
+    justify-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0;
+    font-size: 0.95rem;
+    line-height: 1.25;
+  }
+  .meet-byte svg {
+    width: 3.4rem;
+    overflow: visible;
+  }
+  .meet-byte circle {
+    offset-path: path("M6 6C6 20 62 20 62 6");
+    offset-distance: 8%;
+    animation: meet-byte 2.4s 1s ease-in-out 6 alternate;
+  }
+  /* On a phone there is only room beside the robot's base. */
+  @media (max-width: 63.99rem) {
+    .meet-byte svg {
+      display: none;
+    }
+    .meet-byte span {
+      max-width: 4rem;
+      font-size: 0.8rem;
+      text-align: right;
+    }
+  }
+  .no-webgl .meet-byte {
+    display: none;
   }
   .header {
     transition: translate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -738,7 +775,7 @@
 
 /*
  * Opening. Stacked as backdrop and title, then the 3D, then the controls, so the
- * title sits behind Sentinel. The backdrop leaves through a growing hole.
+ * title sits behind Byte. The backdrop leaves through a growing hole.
  */
 @property --iris {
   syntax: "<length>";
@@ -878,6 +915,14 @@
     scale: 0 1;
   }
 }
+@keyframes meet-byte {
+  from {
+    offset-distance: 8%;
+  }
+  to {
+    offset-distance: 92%;
+  }
+}
 @keyframes note-in {
   from {
     opacity: 0;
@@ -961,7 +1006,7 @@
   clip-path: inset(-10% 0 -25% 0);
 }
 
-/* A section that stays put while the logo leaves or returns to Sentinel's hoodie. */
+/* A section that stays put while the logo leaves or returns to Byte's hoodie. */
 @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
   html:not(.no-webgl) .hold {
     min-height: calc((1 + var(--hold)) * 100svh);

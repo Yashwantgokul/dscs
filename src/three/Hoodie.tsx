@@ -8,7 +8,7 @@ import { INK, chest } from "./print";
 import { FRONT, loft, noise, normalAt, panel, patchUV, rim, skin, type Patch, type Surface } from "./surfaces";
 
 /**
- * Sentinel's hoodie. Every piece is marked as cloth, which tells the opening
+ * Byte's hoodie. Every piece is marked as cloth, which tells the opening
  * film to bring it in last, over the finished body.
  */
 const cloth = { cloth: true };
@@ -126,6 +126,9 @@ function collarGeometry() {
 }
 
 const POCKET: Patch = { v: 0.235, ru: 0.125, rv: 0.125, corner: 5, taper: 0.32 };
+/** The back of the hoodie, as a surface of its own that faces forwards. */
+const backShape: Surface = (u, v, out) => bodyShape(u + 0.5, v, out);
+const NAME: Patch = { v: 0.51, ru: 0.138, rv: 0.052, corner: 40 };
 const PRINT: Patch = { v: 0.515, ru: 0.102, rv: 0.152, corner: 40 };
 
 /** Work out where each point of the mark is printed, so the 3D lines can lie on the ink. */
@@ -145,6 +148,36 @@ function tracePrint() {
     }
   }
   chest.scale = printed / drawn;
+}
+
+/** BYTE, in the manner of the logo's own DSCS: letters 44 wide and 36 high. See LETTERS in mark.ts. */
+const BYTE = [
+  "M0 18V0H32Q42 0 42 9T32 18H0V36H34Q44 36 44 27T34 18H32",
+  "M0 0V8Q0 18 10 18H34Q44 18 44 8V0M22 18V36",
+  "M0 0H44M22 0V36",
+  "M44 0H16Q0 0 0 16V20Q0 36 16 36H44M0 18H38",
+];
+function nameTexture() {
+  const [line, gap] = [7, 60];
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 256;
+  // Kept in ordinary memory, like the logo, so it survives a reset of the graphics driver.
+  const g = canvas.getContext("2d", { willReadFrequently: true })!;
+  const k = 960 / (gap * 3 + 44 + line);
+  g.translate(512, 128);
+  g.scale(k, k);
+  g.translate(-(gap * 3 + 44) / 2, -18);
+  g.lineWidth = line;
+  g.strokeStyle = "#fff";
+  for (const letter of BYTE) {
+    g.stroke(new Path2D(letter));
+    g.translate(gap, 0);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.anisotropy = 8;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
 /** A cord resting on the front of the hoodie, from under the hood down to its tip. */
@@ -222,6 +255,17 @@ export function useHoodie(print: THREE.Texture) {
         bumpScale: scale,
         envMapIntensity: 0.9,
       });
+    const ink = (map: THREE.Texture, glow: number) =>
+      new THREE.MeshStandardMaterial({
+        map,
+        emissive: "#ffffff",
+        emissiveMap: map,
+        emissiveIntensity: glow,
+        transparent: true,
+        roughness: 0.7,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      });
     const cords = [cord(1), cord(-1)];
     tracePrint();
     return {
@@ -232,16 +276,8 @@ export function useHoodie(print: THREE.Texture) {
       seam: new THREE.MeshStandardMaterial({ color: "#4a4a4a", roughness: 0.8 }),
       lace: new THREE.MeshStandardMaterial({ color: "#dedede", roughness: 0.75 }),
       metal: new THREE.MeshStandardMaterial({ color: "#c9c9c9", metalness: 1, roughness: 0.22 }),
-      print: new THREE.MeshStandardMaterial({
-        map: print,
-        emissive: "#ffffff",
-        emissiveMap: print,
-        emissiveIntensity: 0,
-        transparent: true,
-        roughness: 0.7,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-      }),
+      print: ink(print, 0),
+      nameInk: ink(nameTexture(), 0.45),
       body: skin(bodyShape, 160, 110),
       hem: skin(hem, 96, 14),
       collar: collarGeometry(),
@@ -249,6 +285,7 @@ export function useHoodie(print: THREE.Texture) {
       pocket: panel(bodyShape, POCKET, 0.017, 0.014),
       pocketSeam: rim(bodyShape, { ...POCKET, ru: POCKET.ru * 0.94, rv: POCKET.rv * 0.93 }, 0.0024, 0.0175),
       emblem: panel(bodyShape, PRINT, 0.0045),
+      name: panel(backShape, NAME, 0.0045),
       upper: skin(upperSleeve, 48, 60),
       lower: skin(lowerSleeve, 48, 64),
       cuff: skin(cuff, 48, 12),
@@ -268,6 +305,7 @@ export function HoodieBody({ kit, collar }: { kit: HoodieKit; collar: RefObject<
       <mesh geometry={kit.pocket} material={kit.fabric} userData={cloth} receiveShadow />
       <mesh geometry={kit.pocketSeam} material={kit.seam} userData={cloth} />
       <mesh geometry={kit.emblem} material={kit.print} userData={cloth} />
+      <mesh geometry={kit.name} material={kit.nameInk} userData={cloth} />
       <mesh geometry={kit.hood} material={kit.lined} userData={cloth} castShadow receiveShadow frustumCulled={false} />
       {/* Morph targets are only picked up when the mesh is constructed with its geometry. */}
       <mesh ref={collar} args={[kit.collar, kit.fabric]} userData={cloth} castShadow receiveShadow />

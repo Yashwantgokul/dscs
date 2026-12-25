@@ -73,7 +73,7 @@ type Photo = { id: string; src: string; width: number; height: number; video?: s
 const photosOf = (slug: string) => (photos as Record<string, Photo[]>)[slug] ?? [];
 export const hasShowcase = showcase.length > 0;
 
-/** Until an event has photos, its frames hold fingerprints and films of Sentinel, and the page says photos are coming. */
+/** Until an event has photos, its frames hold fingerprints and films of Byte, and the page says photos are coming. */
 export function framesOf(event: Showcase) {
   const real = photosOf(event.slug);
   if (real.length) return { real: true, frames: real.map((photo) => ({ ...photo, caption: event.captions?.[photo.id] })) };

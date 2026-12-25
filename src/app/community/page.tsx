@@ -30,7 +30,7 @@ export default function Community() {
           worn: "release",
           tone: "dark",
           ridge: { scale: 1.16, z: -1.6, tilt: 0.2 },
-          sentinel: { scale: 0.92, y: -0.03, turn: -0.2, pose: "wave" },
+          byte: { scale: 0.92, y: -0.03, turn: -0.2, pose: "wave" },
         }}
       />
       <Band zone={false} className="grid gap-12 py-28 lg:grid-cols-[1fr_1.4fr]">
