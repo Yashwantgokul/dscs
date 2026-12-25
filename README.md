@@ -100,6 +100,7 @@ installed on your computer.
 | What | Command | What you get |
 | --- | --- | --- |
 | [Sponsorship brochure](brochure) | `node brochure/build.mjs` | PDFs in indigo and black |
+| [Magazine covers](magazine) | `node magazine/build.mjs` | The front and back cover of the monthly magazine: PDFs with 3 mm bleed and PNGs to share. Set the month, the headline and its answer at the top of the file; add `byte` to draw Byte again after changing his poses |
 | [Event ID cards](idcard) | `node idcard/build.mjs` | A6 cards, front and back, for four roles. PDFs with 3 mm bleed |
 | [Member ID cards](idcard) | `node idcard/members.mjs` | A6 cards with a photo on the front, one for everyone in the list, and a blank one |
 | [Neck tags](idcard) | `node idcard/tag.mjs` | Lanyards for the event card and the member card, 20 x 900 mm, in black and in white. PDFs with 3 mm bleed |
@@ -127,7 +128,7 @@ src/three        the 3D: robot, fingerprint lines, lighting, camera
 src/lib          the logo, and the footer's film
 public           films, still images and prepared photos
 scripts          photo and still image tools
-brochure  clips  idcard  logo-new  polo  stickers  video     print and video, see above
+brochure  clips  idcard  logo-new  magazine  polo  stickers  video     print and video, see above
 ```
 
 ## How the 3D works
