@@ -83,3 +83,14 @@ for (const [file, svg] of all) {
 }
 const preview = wrap("0 0 1900 900", `<rect width="1900" height="900" fill="#000"/><g transform="translate(400 412)">${drawing("#fff", below)}</g><g transform="translate(1000 454) scale(.72)">${drawing("#fff", beside)}</g>`);
 await sharp(Buffer.from(preview), { density: 144 }).png().toFile(join(here, "DSCS-logo-rising-preview.png"));
+
+// ---------------------------------------------------------------- LinkedIn avatar
+// A square mark, centred with room to spare so it still reads when LinkedIn masks it to a
+// circle (profile) or a rounded square (page). Mark only: the word is unreadable this small.
+const SIZE = 800, MARK = 1.14; // the mark fills ~56% of the square's height
+const avatar = (bg, ink) => wrap(`0 0 ${SIZE} ${SIZE}`, `${bg}<g transform="translate(${SIZE / 2} ${SIZE / 2 + 4 * MARK}) scale(${MARK})">${drawing(ink, "")}</g>`);
+const dark = `<defs><radialGradient id="bg" cx="50%" cy="36%" r="85%"><stop offset="0" stop-color="#1b1b1b"/><stop offset="55%" stop-color="#0b0b0b"/><stop offset="100%" stop-color="#050505"/></radialGradient></defs><rect width="${SIZE}" height="${SIZE}" fill="url(#bg)"/>`;
+for (const [name, svg] of [["DSCS-linkedin-avatar", avatar(dark, "#fff")], ["DSCS-linkedin-avatar-light", avatar(`<rect width="${SIZE}" height="${SIZE}" fill="#fff"/>`, "#050505")]]) {
+  writeFileSync(join(here, `${name}.svg`), svg);
+  await sharp(Buffer.from(svg), { density: 300 }).resize(SIZE, SIZE).png({ compressionLevel: 9 }).toFile(join(here, `${name}.png`));
+}

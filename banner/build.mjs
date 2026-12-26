@@ -53,6 +53,7 @@ function ripples(cx, cy, first, gap, count, colour, top) {
 const uri = (type, data) => `data:${type};base64,${data.toString("base64")}`;
 const font = (name) => uri("font/woff2", readFileSync(join(root, "brochure/assets", `${name}.woff2`)));
 const byte = uri("image/png", readFileSync(join(root, "magazine/byte-front.png")));
+const vit = uri("image/png", readFileSync(join(root, "brochure/assets/vit-chennai.png")));
 
 const css = `
 @font-face{font-family:Hubot;font-weight:200 900;font-stretch:75% 125%;src:url(${font("hubot")})}
@@ -60,6 +61,8 @@ const css = `
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:${W}px;height:${H}px}
 .cover{position:relative;width:${W}px;height:${H}px;overflow:hidden;background:${p.bg};color:${p.head}}
+/* Partner lockup, top right. */
+.vit{position:absolute;right:52px;top:34px;height:44px;opacity:.9}
 .mark{position:absolute;left:452px;top:50%;transform:translateY(-50%);height:252px;color:${p.mark}}
 .mark svg{height:100%;width:auto;display:block}
 /* Byte and the spotlight that lifts his black hoodie off the obsidian. */
@@ -105,7 +108,7 @@ const page = await browser.newPage();
 await page.setViewport({ width: W, height: H, deviceScaleFactor: SCALE });
 
 for (const [name, inner] of Object.entries(layouts)) {
-  await page.setContent(`<!doctype html><meta charset="utf-8"><title>DSCS banner</title><style>${css}</style><div class="cover">${inner}</div>`, { waitUntil: "load" });
+  await page.setContent(`<!doctype html><meta charset="utf-8"><title>DSCS banner</title><style>${css}</style><div class="cover">${inner}<img class="vit" src="${vit}" alt="VIT Chennai"></div>`, { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
   const shot = await page.screenshot({ type: "png" });
   const file = join(here, `DSCS-linkedin-${name}`);
