@@ -14,7 +14,7 @@ export const site = {
   school: "School of Computer Science and Engineering (SCOPE)",
   address: "Vellore Institute of Technology, Vandalur-Kelambakkam Road, Chennai, Tamil Nadu 600127",
   /** Official society email. The contact form stays closed until this is set. */
-  email: "",
+  email: "dscs.vitc@gmail.com",
   /** e.g. { label: "LinkedIn", href: "https://..." } */
   social: [] as { label: string; href: string }[],
 };
