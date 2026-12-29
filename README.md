@@ -52,6 +52,7 @@ needs placeholder text.
 | Committee | `committees` | Listed by level, from the Dean down. The team page's 3D tree updates by itself |
 | Partners and sponsors | `partners` | One moving row for each kind. The strip invites sponsors until there is an entry |
 | Write-ups | `writeups` | The page and its links are hidden until the first entry. Each one also has a file, see below |
+| Magazine | `issues` | The page and its links are hidden until the first entry. An issue without a `file` is shown as in the making, see below |
 | Initiatives | `initiatives` | Hidden until `show.initiatives` is `true` |
 | Resources, member work | `resources`, `highlights` | Only add member work the committee has verified |
 | Contact details | `site` | The contact form stays closed until `site.email` is set |
@@ -97,6 +98,13 @@ films of the robot, and the page says photos are coming soon.
 
 Only publish once the challenge has closed and its organisers allow it. Write up a real vulnerability only after it is
 fixed and the owner has agreed.
+
+### Publish a magazine issue
+
+1. Put the finished PDF in `public/magazine`.
+2. In its entry in `issues`, set `file` to `"/magazine/name.pdf"` and `published` to the month, for example `"January 2027"`.
+   The page then offers it to read instead of saying it is in the making.
+3. Add the next issue above it once you want to announce it.
 
 ### Add people and sponsors
 

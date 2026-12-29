@@ -116,6 +116,30 @@ export const writeups: Writeup[] = [
 ];
 export const hasWriteups = writeups.length > 0;
 
+export type Issue = {
+  /** e.g. "Vol. 01" */
+  volume: string;
+  title: string;
+  text: string;
+  /** As it should read, e.g. "January 2027" */
+  published?: string;
+  /** The finished PDF in public/magazine, written as "/magazine/name.pdf". Until it is set, the page says the issue is in the making. */
+  file?: string;
+};
+export const magazine = {
+  name: "The Cyber Review",
+  text: "The DSCS magazine: what happened in cybersecurity, who it affected and what there is to learn from it.",
+};
+/** Newest first. While this list is empty the page and its links stay off the site. */
+export const issues: Issue[] = [
+  {
+    volume: "Vol. 01",
+    title: "Annual edition 2026",
+    text: "The incidents, arrests and research that made the year, in India and around the world.",
+  },
+];
+export const hasMagazine = issues.length > 0;
+
 export const nav = [
   { href: "/", label: "Home", note: "The society's identity and introduction" },
   { href: "/about", label: "About DSCS", note: "Mission, vision and objectives" },
@@ -124,6 +148,7 @@ export const nav = [
   ...(hasEvents ? [{ href: "/events", label: "Events", note: "Upcoming and previous events" }] : []),
   ...(hasShowcase ? [{ href: "/showcase", label: "Showcase", note: "Events we have run" }] : []),
   ...(hasWriteups ? [{ href: "/writeups", label: "Write-ups", note: "Challenges solved, step by step" }] : []),
+  ...(hasMagazine ? [{ href: "/magazine", label: "Magazine", note: `${magazine.name}, by DSCS` }] : []),
   { href: "/resources", label: "Resources", note: "Knowledge and research repository" },
   { href: "/community", label: "Community", note: "Membership and student achievements" },
   { href: "/contact", label: "Contact", note: "Collaborations and enquiries" },
