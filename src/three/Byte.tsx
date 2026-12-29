@@ -444,8 +444,8 @@ export function Byte() {
     hood: { up: 0, goingUp: true, clock: -1, rest: HOOD.first, neck: new THREE.Matrix4(), shaped: "" },
   });
 
-  // Byte can be dragged round, and clicking on it has a secret: something else looks out for a
-  // moment. The canvas lies under the page and never gets the pointer itself, so work out from
+  // Byte can be dragged round, and clicking on it brings out what else looks through its visor now
+  // and then. The canvas lies under the page and never gets the pointer itself, so work out from
   // the window's events whether they landed.
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
@@ -676,6 +676,11 @@ export function Byte() {
     u.uLook.value.set(lookX * 0.2, lookY * 0.16);
     u.uPower.value = m.wake;
     u.uTime.value = t;
+    // Never by itself for visitors who asked for less motion, and never where nobody would see it.
+    if (!still && m.whole && m.greeted && live.anything) {
+      const facing = Math.cos(turn.angle) > 0.8 && !turn.held;
+      hacked.idle(Math.min(delta, 0.25), facing && hood.clock < 0 && performance.now() > stage.reaction.until);
+    }
     const { face, tear } = hacked.advance(delta, still);
     u.uHacked.value = face;
     u.uTear.value = tear;

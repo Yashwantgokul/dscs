@@ -1,7 +1,7 @@
 /**
  * The hacker: a hood, two slanted eyes and a crooked grin, and nobody in particular
  * inside. Drawn twice: from the ridges on the 404 page (the "hacker" form), and as
- * light in Byte's visor for a moment when someone clicks on it.
+ * light in Byte's visor for a moment, now and then and whenever someone clicks on it.
  */
 type V3 = [number, number, number];
 type V2 = [number, number];
@@ -101,11 +101,21 @@ export function hackerLine(i: number, s: number, count: number): V3 {
 /** Seconds: how long the face takes to break through, and how long it stays in all. */
 const BREAK = 0.32;
 const SHOWN = 1.7;
+/** Seconds before it first shows by itself, and from one time to the next: at least, and at most. */
+const AGAIN = { first: 5, least: 6, most: 9 };
 let since = -1;
+let wait = AGAIN.first;
 
 export const hacked = {
   start() {
-    if (since < 0) since = 0;
+    if (since >= 0) return;
+    since = 0;
+    wait = AGAIN.least + Math.random() * (AGAIN.most - AGAIN.least);
+  },
+  /** Count down to the next time it shows by itself. When that comes, it waits until Byte is `free`. */
+  idle(dt: number, free: boolean) {
+    wait -= dt;
+    if (wait <= 0 && free) hacked.start();
   },
   /** How much of the visor the face has taken over, and how badly the picture tears. */
   advance(dt: number, still: boolean) {

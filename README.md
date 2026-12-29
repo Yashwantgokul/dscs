@@ -189,8 +189,9 @@ the 3D appears wherever that box is. The robot is called Byte.
   Byte. It plays once per visit to the page. **Leave the grey veil over the fast part as it is: it stops the film
   from flashing.**
 - **Hacker.** `src/three/hacker.ts` draws the hooded hacker on the 404 page, whose eyes follow the visitor. Clicking on
-  Byte makes the same face break through the visor for a moment (`SHOWN` is how long). The visor's version is in
-  `faceMaterial` in `Byte.tsx`; change both together.
+  Byte makes the same face break through the visor for a moment (`SHOWN` is how long). It also does so by itself
+  every few seconds, set by `AGAIN` in the same file. The visor's version is in `faceMaterial` in `Byte.tsx`; change
+  both together.
 
 </details>
 
