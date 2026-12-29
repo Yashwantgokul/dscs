@@ -49,7 +49,7 @@ needs placeholder text.
 | --- | --- | --- |
 | Events | `events` | The Events page and its links are hidden until the first entry |
 | Past events | `showcase` | Photos are added separately, see below |
-| Committee | `committees` | The team page's 3D updates by itself |
+| Committee | `committees` | Listed by level, from the Dean down. The team page's 3D tree updates by itself |
 | Partners and sponsors | `partners` | One moving row for each kind. The strip invites sponsors until there is an entry |
 | Write-ups | `writeups` | The page and its links are hidden until the first entry. Each one also has a file, see below |
 | Initiatives | `initiatives` | Hidden until `show.initiatives` is `true` |

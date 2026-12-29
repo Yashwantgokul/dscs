@@ -247,19 +247,43 @@ export type Person = {
  * Everyone listed becomes a point in the team page's fingerprint and a card in its
  * constellation. Put photos in public/people and use "/people/name.jpg".
  */
-export const committees: { year: string; faculty: Person[]; core: Person[]; members?: Person[] }[] = [
+/** From the top of the hierarchy down. The people in a level are shown side by side, in this order. */
+export type Level = { title: string; people: Person[] };
+export const committees: { year: string; levels: Level[] }[] = [
   {
     year: "Current committee",
-    faculty: [
-      { role: "Dean, SCOPE", duty: "Oversees the society on behalf of the school." },
-      { role: "Head of Department", duty: "Connects the society's work to the department's." },
-      { role: "Faculty Coordinators", duty: "Guide activities and mentor the committee." },
-    ],
-    core: [
-      { role: "Programme Representatives", duty: "Carry the voice of each academic programme." },
-      { role: "Technical Convener", duty: "Leads technical learning, secure development and research." },
-      { role: "Event Management Convener", duty: "Leads scheduling, logistics, permissions and event days." },
-      { role: "Outreach Convener", duty: "Leads industry connections, alumni engagement, sponsorships and social media." },
+    levels: [
+      {
+        title: "Dean",
+        people: [{ role: "Dean, SCOPE", duty: "Oversees the society on behalf of the school." }],
+      },
+      {
+        title: "Faculty",
+        people: [
+          { role: "Faculty Coordinator", duty: "Guides activities and mentors the committee." },
+          { role: "Faculty Coordinator", duty: "Guides activities and mentors the committee." },
+          { role: "Mentor Faculty", duty: "Mentors members alongside the coordinators." },
+        ],
+      },
+      {
+        title: "Founders",
+        people: [
+          { role: "Founder, President", duty: "Leads the society and its committee." },
+          { role: "Founder, Vice President", duty: "Leads the society alongside the President." },
+        ],
+      },
+      {
+        title: "Department leads",
+        people: [
+          { role: "Technical Lead", duty: "Leads technical learning, secure development and research." },
+          { role: "Event Management Lead", duty: "Leads scheduling, logistics, permissions and event days." },
+          { role: "Outreach Lead", duty: "Leads industry connections, alumni engagement, sponsorships and social media." },
+          // Give these their department's name once it is decided, and say what it does in `duty`.
+          { role: "Department Lead" },
+          { role: "Department Lead" },
+          { role: "Department Lead" },
+        ],
+      },
     ],
   },
 ];

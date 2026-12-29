@@ -7,10 +7,9 @@ export const metadata: Metadata = { title: "About" };
 
 const structure = [
   ["Dean, SCOPE", "Oversees the society on behalf of the school."],
-  ["Head of Department", "Connects the society's work to the department's."],
-  ["Faculty Coordinators", "Guide activities and mentor the committee."],
-  ["Programme Representatives", "Carry the voice of each academic programme."],
-  ["Conveners and student teams", "Technical, Event Management and Outreach. They run the society day to day."],
+  ["Faculty coordinators and mentor", "Guide activities and mentor the committee."],
+  ["Founders", "The President and Vice President. They lead the society and its committee."],
+  ["Department leads", "Six leads and their teams. They run the society day to day."],
 ];
 
 export default function About() {

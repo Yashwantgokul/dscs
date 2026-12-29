@@ -32,7 +32,10 @@ export function TeamSky({ home = false }: { home?: boolean }) {
   const Title = home ? "h2" : "h1";
   const [year, setYear] = useState(committees[0].year);
   const committee = committees.find((c) => c.year === year)!;
-  const people = [...committee.faculty, ...committee.core, ...(committee.members ?? [])];
+  const { levels } = committee;
+  const people = levels.flatMap((level) => level.people);
+  /** Where each level starts in the list of people. */
+  const starts = levels.map((_, i) => levels.slice(0, i).reduce((sum, level) => sum + level.people.length, 0));
 
   // Rendered as a plain list first; the constellation takes over where it can run well.
   const [able, setAble] = useState(false);
@@ -57,12 +60,12 @@ export function TeamSky({ home = false }: { home?: boolean }) {
   }, [people.length]);
 
   useEffect(() => {
-    sky.count = people.length;
+    sky.levels = levels.map((level) => level.people.length);
     sky.cards.length = people.length;
     return () => {
-      sky.count = 0;
+      sky.levels = [];
     };
-  }, [people.length]);
+  }, [levels, people.length]);
 
   const layer = useCallback((el: HTMLElement | null) => { sky.layer = el; }, []);
   const hero = useCallback((el: HTMLElement | null) => { sky.hero = el; }, []);
@@ -157,7 +160,7 @@ export function TeamSky({ home = false }: { home?: boolean }) {
                 </li>
               ))}
             </ul>
-            <div ref={caption} className="absolute inset-x-0 bottom-0 z-[4] flex flex-wrap items-center justify-between gap-4 px-[var(--gutter)] pb-6 text-[0.95rem] opacity-0">
+            <div ref={caption} className="absolute inset-x-0 bottom-0 z-[4] flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-linear-to-t from-obsidian from-55% to-transparent px-[var(--gutter)] pt-10 pb-6 text-[0.95rem] opacity-0 [pointer-events:none] *:[pointer-events:auto]">
               <p className="muted">Select someone to read more.</p>
               {years}
               {teamPage}
@@ -169,19 +172,27 @@ export function TeamSky({ home = false }: { home?: boolean }) {
       {!flying && (
         <div className="relative z-[2] mx-auto max-w-[1680px] px-[var(--gutter)] pb-28">
           {years}
-          <ul className="mt-10 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 xl:grid-cols-4">
-            {(home ? people.slice(0, 8) : people).map((p, i) => (
-              <li key={year + p.role + i}>
-                <button type="button" onClick={(e) => open(i, e.currentTarget)} className="group w-full text-left">
-                  <span className={`relative grid aspect-[4/5] place-items-center overflow-hidden rounded-xl ${cardTone(p)}`}>
-                    <Portrait person={p} seed={i + 1} sizes="(min-width: 80rem) 25vw, 50vw" />
-                  </span>
-                  <span className="mt-4 block text-lg font-semibold underline-offset-4 group-hover:underline">{p.name ?? p.role}</span>
-                  <span className="muted block">{p.name ? p.role : "To be announced"}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {levels.map((level, l) => (
+            <div key={year + level.title} className="mt-14 first:mt-10">
+              <h3 className="border-t border-white/25 pt-5 text-xl font-semibold">{level.title}</h3>
+              <ul className="mt-6 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 xl:grid-cols-6">
+                {level.people.map((p, n) => {
+                  const i = starts[l] + n;
+                  return (
+                    <li key={p.role + n}>
+                      <button type="button" onClick={(e) => open(i, e.currentTarget)} className="group w-full text-left">
+                        <span className={`relative grid aspect-[4/5] place-items-center overflow-hidden rounded-xl ${cardTone(p)}`}>
+                          <Portrait person={p} seed={i + 1} sizes="(min-width: 80rem) 17vw, 50vw" />
+                        </span>
+                        <span className="mt-4 block text-lg font-semibold underline-offset-4 group-hover:underline">{p.name ?? p.role}</span>
+                        <span className="muted block">{p.name ? p.role : "To be announced"}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
           {home && <p className="mt-12">{teamPage}</p>}
         </div>
       )}

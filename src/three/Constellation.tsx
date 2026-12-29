@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { STROKE, fingerprint, lengthOf, resample } from "@/lib/mark";
-import { CARD_RATIO, chart, sky, type Chart } from "./sky";
+import { BOTTOM, CARD_RATIO, MIDDLE, chart, sky, type Chart } from "./sky";
 import { hash } from "./forms";
 import { live } from "./live";
 import { inOut, span } from "./opening";
@@ -12,6 +12,8 @@ import { damp, stage, type SlotEntry } from "./stage";
 
 const DUST = 3200;
 const MAX = 120;
+/** Pieces of line. Each card has at most four: one up, one down, and a stretch to its neighbour on both. */
+const PIECES = MAX * 4;
 const DEPTH = 12;
 
 /** Points spread evenly along the ridges, domed like a fingertip. */
@@ -106,8 +108,8 @@ function useKit() {
     });
 
     const lines = new THREE.BufferGeometry();
-    lines.setAttribute("position", new THREE.BufferAttribute(new Float32Array(MAX * 6), 3).setUsage(THREE.DynamicDrawUsage));
-    lines.setAttribute("color", new THREE.BufferAttribute(new Float32Array(MAX * 8), 4).setUsage(THREE.DynamicDrawUsage));
+    lines.setAttribute("position", new THREE.BufferAttribute(new Float32Array(PIECES * 6), 3).setUsage(THREE.DynamicDrawUsage));
+    lines.setAttribute("color", new THREE.BufferAttribute(new Float32Array(PIECES * 8), 4).setUsage(THREE.DynamicDrawUsage));
     const lineMaterial = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });
 
     return { print, dust, dustMaterial, nodes, nodeMaterial, lines, lineMaterial };
@@ -123,7 +125,11 @@ export function Constellation() {
   const state = useRef({
     p: 0,
     key: "",
-    chart: { width: 0, seats: [], links: [] } as Chart,
+    chart: { width: 0, seats: [], joins: [], pan: 0 } as Chart,
+    pan: 0,
+    chosen: -1,
+    /** Where every card is on screen, in pixels from the centre. */
+    screen: new Float32Array(MAX * 2),
     near: new Float32Array(MAX),
     any: 0,
     at: Array.from({ length: MAX }, () => new THREE.Vector3()),
@@ -182,21 +188,29 @@ export function Constellation() {
     uniforms.uLook.value.set(live.look.x, live.look.y);
     kit.nodeMaterial.uniforms.uPx.value = px;
 
-    const n = Math.min(MAX, sky.count);
-    const key = `${n} ${W} ${H}`;
+    const n = Math.min(MAX, sky.levels.reduce((sum, level) => sum + level, 0));
+    const key = `${sky.levels} ${W} ${H}`;
     if (key !== m.key) {
       m.key = key;
-      m.chart = chart(n, W, H);
+      m.chart = chart(sky.levels, W, H);
       layer?.style.setProperty("--card", `${m.chart.width}px`);
       layer?.toggleAttribute("data-dense", m.chart.width < 100);
       m.shade.fill(-1);
     }
 
+    // A tree taller than the screen moves up as the visitor scrolls, or to whoever the keyboard has reached.
+    const reached = m.chart.seats[sky.focus];
+    const pan = reached ? Math.min(m.chart.pan, Math.max(0, reached.y - MIDDLE)) : m.chart.pan * span(p, 0.42, 0.9);
+    m.pan = reached ? damp(m.pan, pan, 7, dt) : damp(m.pan, pan, 14, dt);
+
+    // Small cards come further forward, so whoever is chosen is always readable.
+    const grow = Math.max(1.28, Math.min(2.3, (W < 768 ? 150 : 200) / Math.max(1, m.chart.width)));
+
     // Who is the pointer heading for? Nearest card within reach, or keyboard focus.
     let chosen = sky.focus;
     if (chosen < 0 && p > 0.5 && stage.pointer.seen && !sky.open) {
       const mx = (stage.pointer.x * W) / 2;
-      const my = (-stage.pointer.y * H) / 2 - top;
+      const my = (-stage.pointer.y * H) / 2 - top + m.pan;
       let best = 1.05;
       for (let i = 0; i < n; i++) {
         if (m.open[i] < 0.9) continue;
@@ -207,11 +221,21 @@ export function Constellation() {
           chosen = i;
         }
       }
+      // A card that has come forward keeps the pointer for as long as it is under it.
+      const held = m.chosen;
+      if (
+        held >= 0 && held < n && m.near[held] > 0.5 &&
+        Math.abs(mx - m.screen[held * 2]) < (grow * m.chart.width) / 2 &&
+        Math.abs(my - m.pan - m.screen[held * 2 + 1]) < (grow * m.chart.width * CARD_RATIO) / 2
+      ) chosen = held;
     }
+    m.chosen = chosen;
     m.any = damp(m.any, chosen >= 0 ? 1 : 0, 6, dt);
-    // Small cards come further forward, so whoever is chosen is always readable.
-    const grow = Math.max(1.28, Math.min(2.3, (W < 768 ? 150 : 200) / Math.max(1, m.chart.width)));
     const front = DEPTH * (1 - 1 / grow);
+    // How far from the centre a card that has come forward can be without leaving the screen or covering the caption.
+    const wide = W / 2 - (grow * m.chart.width) / 2 - 10;
+    const high = (grow * m.chart.width * CARD_RATIO) / 2 - H / 2 + 10;
+    const low = Math.max(high, H / 2 - BOTTOM - (grow * m.chart.width * CARD_RATIO) / 2);
 
     const nodeAt = kit.nodes.attributes.position as THREE.BufferAttribute;
     const glow = kit.nodes.attributes.aGlow as THREE.BufferAttribute;
@@ -224,8 +248,10 @@ export function Constellation() {
       const s = m.chart.seats[i];
 
       const z = s.z + (front - s.z) * near - 1.7 * m.any * (1 - near);
-      let x = s.x + Math.sin(time * 0.42 + i * 1.9) * 7 * (1 - near) - live.look.x * (s.z + 3.2) * 5;
-      let y = s.y + Math.cos(time * 0.36 + i * 2.7) * 8 * (1 - near) + live.look.y * (s.z + 3.2) * 4;
+      let x = s.x + Math.sin(time * 0.42 + i * 1.9) * 4 * (1 - near) - live.look.x * (s.z + 3.2) * 5;
+      let y = s.y - m.pan + Math.cos(time * 0.36 + i * 2.7) * 4 * (1 - near) + live.look.y * (s.z + 3.2) * 4;
+      x += (Math.min(wide, Math.max(-wide, x)) - x) * near;
+      y += (Math.min(low, Math.max(high, y)) - y) * near;
       if (chosen >= 0 && chosen !== i) {
         // Make room around whoever has come forward.
         const c = m.chart.seats[chosen];
@@ -247,6 +273,12 @@ export function Constellation() {
       nodeAt.setXYZ(i, at.x, at.y, at.z);
       glow.setX(i, share * (1 - open * 0.55) * (0.8 + 0.2 * Math.sin(time * 1.7 + i)));
 
+      const k = DEPTH / (DEPTH - at.z);
+      const sx = (at.x * k) / unit;
+      const sy = (-at.y * k) / unit - top;
+      m.screen[i * 2] = sx;
+      m.screen[i * 2 + 1] = sy;
+
       const card = sky.cards[i];
       if (!card) continue;
       const shown = open > 0.01;
@@ -254,9 +286,6 @@ export function Constellation() {
       const visibility = shown ? "visible" : "hidden";
       if (card.style.visibility !== visibility) card.style.visibility = visibility;
       if (!shown) continue;
-      const k = DEPTH / (DEPTH - at.z);
-      const sx = (at.x * k) / unit;
-      const sy = (-at.y * k) / unit - top;
       const tiltY = (-sx / W) * 26 * (1 - near) + near * live.look.x * 5;
       const tiltX = (sy / H) * 16 * (1 - near) - near * live.look.y * 5;
       card.style.transform =
@@ -280,16 +309,36 @@ export function Constellation() {
 
     const lineAt = kit.lines.attributes.position as THREE.BufferAttribute;
     const tone = kit.lines.attributes.color as THREE.BufferAttribute;
-    m.chart.links.forEach(([a, b], i) => {
-      const lit = Math.max(m.near[a], m.near[b]);
-      const alpha = share * Math.min(m.open[a], m.open[b]) * (0.34 * (1 - 0.5 * m.any) + 0.7 * lit);
-      [a, b].forEach((j, e) => {
-        // Just behind the cards, so lines never cross a face.
-        lineAt.setXYZ(i * 2 + e, m.at[j].x, m.at[j].y, m.at[j].z);
-        tone.setXYZW(i * 2 + e, 1, 1, 1, alpha);
-      });
-    });
-    kit.lines.setDrawRange(0, m.chart.links.length * 2);
+    let pieces = 0;
+    /** A line on screen that shows once both `a` and `b` have opened. The cards cover its ends. */
+    const draw = (x1: number, y1: number, x2: number, y2: number, a: number, b: number, lit: number) => {
+      if (pieces >= PIECES) return;
+      const alpha = share * Math.min(m.open[a], m.open[b]) * (0.42 * (1 - 0.5 * m.any) + 0.6 * lit);
+      lineAt.setXYZ(pieces * 2, x1 * unit, -(y1 + top) * unit, 0);
+      lineAt.setXYZ(pieces * 2 + 1, x2 * unit, -(y2 + top) * unit, 0);
+      tone.setXYZW(pieces * 2, 1, 1, 1, alpha);
+      tone.setXYZW(pieces * 2 + 1, 1, 1, 1, alpha);
+      pieces++;
+    };
+    const sx = (card: number) => m.screen[card * 2];
+    const sy = (card: number) => m.screen[card * 2 + 1];
+    let before = 0;
+    for (const { above, below, same } of m.chart.joins) {
+      // Down from everyone above to a shared line, along it, and down to everyone below.
+      const rail = (Math.max(...above.map(sy)) + Math.min(...below.map(sy))) / 2;
+      if (same) {
+        // Equals in two rows: pass between the cards of the first, so nobody seems to report to them.
+        for (let i = 1; i < above.length; i++) {
+          const x = (sx(above[i - 1]) + sx(above[i])) / 2;
+          draw(x, before, x, rail, above[i], below[0], 0);
+        }
+      } else for (const card of above) draw(sx(card), sy(card), sx(card), rail, card, below[0], m.near[card]);
+      before = rail;
+      for (const card of below) draw(sx(card), rail, sx(card), sy(card), above[0], card, m.near[card]);
+      const along = [...(same ? [] : above), ...below].sort((a, b) => sx(a) - sx(b));
+      for (let i = 1; i < along.length; i++) draw(sx(along[i - 1]), rail, sx(along[i]), rail, along[i - 1], along[i], 0);
+    }
+    kit.lines.setDrawRange(0, pieces * 2);
     lineAt.needsUpdate = tone.needsUpdate = true;
 
     if (sky.hero) {
