@@ -51,6 +51,7 @@ needs placeholder text.
 | Past events | `showcase` | Photos are added separately, see below |
 | Committee | `committees` | The team page's 3D updates by itself |
 | Partners and sponsors | `partners` | One moving row for each kind. The strip invites sponsors until there is an entry |
+| Write-ups | `writeups` | The page and its links are hidden until the first entry. Each one also has a file, see below |
 | Initiatives | `initiatives` | Hidden until `show.initiatives` is `true` |
 | Resources, member work | `resources`, `highlights` | Only add member work the committee has verified |
 | Contact details | `site` | The contact form stays closed until `site.email` is set |
@@ -75,7 +76,7 @@ It moves from Upcoming to Past by itself, within about an hour of its start time
 
 ### Add photos of a past event
 
-1. Put the originals in `photos/<event>`, for example `photos/guided-ctf`. Use JPG or PNG for photos and MP4,
+1. Put the originals in `photos/<event>`, for example `photos/guide-to-flag`. Use JPG or PNG for photos and MP4,
    MOV or WebM for clips. They appear in order of file name.
 2. Run `npm run photos`. It shrinks them, removes hidden data such as GPS location and saves them to
    `public/showcase`. Clips are cut to their first 8 seconds, without sound.
@@ -84,6 +85,18 @@ It moves from Upcoming to Past by itself, within about an hour of its start time
 
 The first clip also plays on the home page. Until an event has photos, its frames show fingerprints and short
 films of the robot, and the page says photos are coming soon.
+
+### Add a write-up
+
+1. Add an entry to `writeups`. Its `slug` is its address, for example `guide-to-flag`.
+2. Write it in Markdown in `src/content/writeups/<slug>.mdx`. Each `## heading` goes in the list beside the text.
+   `guide-to-flag.mdx` has a task to copy at the top.
+3. Put screenshots in `public/writeups/<slug>` and write them as `![What it shows](/writeups/<slug>/name.png)`.
+4. Write flags as `<Flag is="THM{...}" />`, which keeps them covered until they are clicked. Anywhere else, text with
+   `{` or `<` in it must be in backticks or a code block, or the build stops with an error.
+
+Only publish once the challenge has closed and its organisers allow it. Write up a real vulnerability only after it is
+fixed and the owner has agreed.
 
 ### Add people and sponsors
 

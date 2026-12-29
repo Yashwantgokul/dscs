@@ -22,6 +22,7 @@ const previews: Record<string, [film: string, keep: number]> = {
   "/initiatives": ["typing", 34],
   "/events": ["cheer", 54],
   "/showcase": ["cheer", 54],
+  "/writeups": ["code", 58],
   "/resources": ["code", 58],
   "/community": ["people", 22],
   "/contact": ["together", 12],

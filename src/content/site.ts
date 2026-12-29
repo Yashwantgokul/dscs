@@ -62,8 +62,8 @@ export type Showcase = {
 /** Things DSCS has already run, newest first. */
 export const showcase: Showcase[] = [
   {
-    slug: "guided-ctf",
-    title: "Guided CTF",
+    slug: "guide-to-flag",
+    title: "Guide to Flag",
     text: "A capture the flag is a set of security puzzles, each one hiding a flag. In ours, nobody had to find them alone.",
   },
 ];
@@ -84,6 +84,38 @@ export function framesOf(event: Showcase) {
   };
 }
 
+export type Writeup = {
+  /** Its address, and the name of its file: src/content/writeups/<slug>.mdx */
+  slug: string;
+  title: string;
+  text: string;
+  /** Where to try the challenge, e.g. { label: "Open the room", href: "https://..." } */
+  room?: { label: string; href: string };
+  /** e.g. "Web security" */
+  topic?: string;
+  /** e.g. "Beginner" */
+  level?: string;
+  author?: string;
+  /** As it should read, e.g. "4 January 2027" */
+  published?: string;
+  /** While true, the page says the walkthrough is still being written. */
+  soon?: boolean;
+};
+/**
+ * Solved challenges, newest first. While this list is empty the page and its links stay off the site.
+ * Only add a write-up once the challenge has closed and its organisers allow it.
+ */
+export const writeups: Writeup[] = [
+  {
+    slug: "guide-to-flag",
+    title: "Guide to Flag",
+    text: "The capture the flag DSCS ran on TryHackMe, solved one task at a time.",
+    room: { label: "Open the room on TryHackMe", href: "https://tryhackme.com/jr/guidetoflag" },
+    soon: true,
+  },
+];
+export const hasWriteups = writeups.length > 0;
+
 export const nav = [
   { href: "/", label: "Home", note: "The society's identity and introduction" },
   { href: "/about", label: "About DSCS", note: "Mission, vision and objectives" },
@@ -91,6 +123,7 @@ export const nav = [
   ...(show.initiatives ? [{ href: "/initiatives", label: "Initiatives", note: "Technical activities and programmes" }] : []),
   ...(hasEvents ? [{ href: "/events", label: "Events", note: "Upcoming and previous events" }] : []),
   ...(hasShowcase ? [{ href: "/showcase", label: "Showcase", note: "Events we have run" }] : []),
+  ...(hasWriteups ? [{ href: "/writeups", label: "Write-ups", note: "Challenges solved, step by step" }] : []),
   { href: "/resources", label: "Resources", note: "Knowledge and research repository" },
   { href: "/community", label: "Community", note: "Membership and student achievements" },
   { href: "/contact", label: "Contact", note: "Collaborations and enquiries" },

@@ -786,6 +786,94 @@
     mix-blend-mode: multiply;
   }
 
+  /* Write-ups: a plain column for reading. */
+  .writeup {
+    max-width: 46rem;
+    overflow-wrap: break-word;
+  }
+  .writeup > * + * {
+    margin-top: 1.4em;
+  }
+  .writeup h2 {
+    scroll-margin-top: 6rem;
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    font-size: clamp(1.5rem, 2.2vw, 2.1rem);
+    font-weight: 680;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  .writeup > * + h2 {
+    margin-top: 2.2em;
+  }
+  .writeup h3 {
+    margin-top: 2em;
+    font-size: 1.2rem;
+    font-weight: 650;
+  }
+  .writeup ul {
+    padding-left: 1.3em;
+    list-style: disc;
+  }
+  .writeup ol {
+    padding-left: 1.5em;
+    list-style: decimal;
+  }
+  .writeup li + li {
+    margin-top: 0.4em;
+  }
+  .writeup img {
+    border-radius: 10px;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.14);
+  }
+  .writeup code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.88em;
+  }
+  .writeup :not(pre) > code {
+    border-radius: 5px;
+    padding: 0.15em 0.4em;
+    background: #ededed;
+  }
+  .writeup-code {
+    position: relative;
+    border-radius: 14px;
+    background: var(--color-carbon);
+    color: #fff;
+  }
+  .writeup-code pre {
+    overflow-x: auto;
+    border-radius: inherit;
+    padding: 3.2em 1.5em 1.4em;
+    line-height: 1.7;
+  }
+  .writeup-code pre:focus-visible {
+    outline-color: var(--color-obsidian);
+  }
+  .writeup-code button {
+    position: absolute;
+    top: 0.8rem;
+    right: 1.25rem;
+    color: var(--color-silver);
+    font-size: 0.85rem;
+  }
+  .writeup-code button:hover {
+    color: #fff;
+  }
+  .writeup-flag {
+    border-radius: 14px;
+    padding: 1em 1.5em;
+    box-shadow: inset 0 0 0 1.5px var(--color-obsidian);
+  }
+  .writeup-flag summary {
+    font-weight: 600;
+  }
+  .writeup-flag code {
+    display: inline-block;
+    margin-top: 0.8em;
+    user-select: all;
+  }
+
   .field {
     width: 100%;
     border: 1.5px solid #8a8a8a;

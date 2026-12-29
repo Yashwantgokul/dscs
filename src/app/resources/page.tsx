@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Band, Button, Empty, Heading, PageHero } from "@/components/ui";
-import { resourceCategories, resources } from "@/content/site";
+import { hasWriteups, resourceCategories, resources } from "@/content/site";
 
 export const metadata: Metadata = { title: "Resources" };
 
@@ -31,6 +32,11 @@ export default function Resources() {
             return (
               <li key={category} className="border-t border-black/20 py-5">
                 <h3 className="text-xl font-medium">{category}</h3>
+                {category === "CTF write-ups" && hasWriteups && (
+                  <p className="mt-3">
+                    <Link href="/writeups" className="link">Read the write-ups</Link>
+                  </p>
+                )}
                 {list.map((r) => (
                   <p key={r.href} className="mt-3">
                     <a href={r.href} className="link">{r.title}</a>

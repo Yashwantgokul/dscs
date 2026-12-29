@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PhotoWalk } from "@/components/Showcase";
-import { Band, PageHero } from "@/components/ui";
-import { framesOf, hasShowcase, showcase } from "@/content/site";
+import { Band, Button, PageHero } from "@/components/ui";
+import { framesOf, hasShowcase, showcase, writeups } from "@/content/site";
 
 export const metadata: Metadata = { title: "Showcase" };
 
@@ -21,6 +21,11 @@ export default function ShowcasePage() {
         >
           {when && <p className="font-semibold">{when}</p>}
           {!real && <p className="muted">Photos coming soon.</p>}
+          {writeups.some((w) => w.slug === event.slug) && (
+            <p className="mt-8">
+              <Button href={`/writeups/${event.slug}`}>Open the write-up</Button>
+            </p>
+          )}
         </PageHero>
         <PhotoWalk event={event} frames={frames} />
         {event.facts && event.facts.length > 0 && (
