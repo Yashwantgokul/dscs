@@ -1,1 +1,58 @@
-{}
+{
+  "guide-to-flag": [
+    {
+      "id": "01",
+      "src": "/showcase/guide-to-flag/01.webp",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "id": "02",
+      "src": "/showcase/guide-to-flag/02.webp",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "id": "03",
+      "src": "/showcase/guide-to-flag/03.webp",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "id": "04",
+      "src": "/showcase/guide-to-flag/04.webp",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "id": "05",
+      "src": "/showcase/guide-to-flag/05.webp",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "id": "06",
+      "src": "/showcase/guide-to-flag/06.webp",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "id": "07",
+      "src": "/showcase/guide-to-flag/07.webp",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "id": "08",
+      "src": "/showcase/guide-to-flag/08.webp",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "id": "09",
+      "src": "/showcase/guide-to-flag/09.webp",
+      "width": 1600,
+      "height": 900
+    }
+  ]
+}

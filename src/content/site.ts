@@ -65,6 +65,24 @@ export const showcase: Showcase[] = [
     slug: "guide-to-flag",
     title: "Guide to Flag",
     text: "A capture the flag is a set of security puzzles, each one hiding a flag. In ours, nobody had to find them alone.",
+    date: "7 October 2026",
+    venue: "AB3 511, VIT Chennai",
+    facts: [
+      ["Made for", "Beginners, out to capture their very first flag"],
+      ["Format", "A hands-on walkthrough of the essential tools"],
+      ["Time", "11:40 AM to 1:20 PM"],
+    ],
+    captions: {
+      "01": "A full lab, and plenty to think about",
+      "02": "Guide to Flag, open across the lab",
+      "03": "Solving side by side",
+      "04": "At the front of the lab",
+      "05": "Working through a challenge on the big screen",
+      "06": "On the screen: “The answer lies in plain sight”",
+      "07": "The lab from the back row",
+      "08": "A hand goes up",
+      "09": "A photo together",
+    },
   },
 ];
 
