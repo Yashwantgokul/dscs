@@ -134,13 +134,13 @@ export const pillars: { title: string; text: string; form: FormName; film: strin
   {
     title: "Academic foundation",
     text: "Cybersecurity learning that follows the curriculum, each layer resting on the one before it.",
-    form: "strata",
+    form: "padlock",
     film: "typing",
   },
   {
     title: "Faculty partnership",
     text: "Mentorship and academic guidance, with faculty and students working on the same problems.",
-    form: "helix",
+    form: "keys",
     film: "together",
   },
   {
@@ -152,19 +152,19 @@ export const pillars: { title: string; text: string; form: FormName; film: strin
   {
     title: "Programme focused",
     text: "Learning across academic years, so there is a next step whichever year you are in.",
-    form: "years",
+    form: "code",
     film: "people",
   },
   {
     title: "Continuity",
     text: "Leadership and knowledge are handed over, so each committee starts where the last one finished.",
-    form: "mobius",
+    form: "chain",
     film: "bump",
   },
   {
     title: "Measurable outcomes",
     text: "Projects, research and achievements that can be pointed to, not just hours attended.",
-    form: "summit",
+    form: "growth",
     film: "cheer",
   },
 ];

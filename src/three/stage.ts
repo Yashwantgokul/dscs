@@ -18,6 +18,8 @@ export type SlotConfig = {
     scale?: number; x?: number; y?: number; z?: number; tilt?: number; turn?: number;
     /** Turning on the spot, like a globe. Sweeps through anything standing at its centre. */
     spin?: number;
+    /** Turning a little to each side and back, for shapes that only read from the front. */
+    sway?: number;
     /** Turning like a wheel. Use this one behind Byte, so ridges never pass through it. */
     roll?: number;
   };

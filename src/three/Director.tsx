@@ -95,7 +95,7 @@ export function Director() {
       r.z += w * (ridge.z ?? 0);
       r.scale += w * k * (ridge.scale ?? 1);
       r.tilt += w * (ridge.tilt ?? 0);
-      r.turn += w * ((ridge.turn ?? 0) + (stage.reduced ? 0 : (slot.progress - 0.5) * (c.scrollTurn ?? 0)));
+      r.turn += w * ((ridge.turn ?? 0) + (stage.reduced ? 0 : (slot.progress - 0.5) * (c.scrollTurn ?? 0) + Math.sin(state.clock.elapsedTime * 0.7) * (ridge.sway ?? 0)));
       r.spin += w * (ridge.spin ?? 0);
       r.roll += w * (ridge.roll ?? 0);
       r.flow += w * (c.flow ?? 0);

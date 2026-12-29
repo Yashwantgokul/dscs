@@ -1,5 +1,6 @@
 import { CORE_Y, STROKE, resample, strands } from "@/lib/mark";
 import { hackerLine } from "./hacker";
+import { keyShield, symbols, traced } from "./symbols";
 
 /**
  * Every shape the ridges can take. A form maps (ridge i, position s along it)
@@ -22,6 +23,11 @@ export type FormName =
   | "scatter"
   | "traces"
   | "hacker"
+  | "padlock"
+  | "keys"
+  | "code"
+  | "chain"
+  | "growth"
   | "dust";
 
 /** The logo, cut into as many lines as the richer shapes need. */
@@ -132,11 +138,12 @@ const forms: Record<Exclude<FormName, Printed>, Form> = {
     const r = 0.62 * (1 - 2 * s);
     return [r * Math.cos(a), -1.25 + 2.5 * h, r * Math.sin(a)];
   },
-  shield(i, s) {
-    const k = 0.06 + 0.94 * ((i + 1) / RIDGES);
-    const [x, y] = shieldOutline(s);
-    return [x * k, (y + 0.1) * k, 0.42 * (1 - k * k)];
-  },
+  shield: traced(() => keyShield(shieldOutline)),
+  padlock: traced(symbols.padlock),
+  keys: traced(symbols.keys),
+  code: traced(symbols.code),
+  chain: traced(symbols.chain),
+  growth: traced(symbols.growth),
   // Four columns, one per year of study, each taller than the last.
   years(i, s) {
     const column = i % 4;
@@ -350,5 +357,10 @@ export const FORM_RADIUS: Record<FormName, number> = {
   scatter: 0.0075,
   traces: 0.009,
   hacker: 0.0105,
+  padlock: 0.0105,
+  keys: 0.0115,
+  code: 0.0115,
+  chain: 0.0135,
+  growth: 0.0115,
   dust: 0,
 };

@@ -8,12 +8,12 @@ import { Band, Heading } from "./ui";
 import type { SlotConfig } from "@/three/stage";
 
 const view: Record<string, Partial<NonNullable<SlotConfig["ridge"]>>> = {
-  strata: { tilt: 0.5, turn: 0.6, spin: 0.16 },
-  helix: { tilt: 0.12, spin: 0.35 },
-  shield: { tilt: 0.05, turn: -0.35 },
-  years: { tilt: 0.3, turn: -0.3 },
-  mobius: { tilt: 0.35, turn: 0.4, spin: 0.2 },
-  summit: { tilt: 0.42, turn: -0.25 },
+  padlock: { tilt: 0.12, turn: -0.4, sway: 0.22 },
+  keys: { tilt: 0.12, turn: 0.35, sway: 0.25 },
+  shield: { tilt: 0.05, turn: -0.35, sway: 0.15 },
+  code: { tilt: 0.2, turn: -0.4, sway: 0.18 },
+  chain: { tilt: 0.2, turn: 0.35, sway: 0.25 },
+  growth: { tilt: 0.2, turn: -0.4, sway: 0.18 },
 };
 
 const configFor = (index: number): SlotConfig => ({

@@ -158,6 +158,7 @@ the 3D appears wherever that box is. The robot is called Byte.
 | `src/components/Slot.tsx` | The empty box. Its `config` sets the shape, Byte's pose and the lighting tone |
 | `src/three/Director.tsx` | Follows the boxes and blends between them on scroll and navigation |
 | `src/three/Ridges.tsx`, `forms.ts` | The fingerprint lines and every shape they can take. To add one, add a function to `forms` |
+| `src/three/symbols.ts` | The six pillars' symbols: padlock, keys, shield, code, chain and chart, drawn as outlines |
 | `src/three/Byte.tsx` | The robot, built in code. Poses are in `POSES`, and `HOOD` sets how often the hood moves |
 | `src/three/Hoodie.tsx`, `hood.ts` | The hoodie with its printed logo, and the folding hood |
 | `src/three/Constellation.tsx`, `sky.ts` | The team page: its motion, and the layout of its cards |
