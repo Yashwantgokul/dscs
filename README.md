@@ -104,6 +104,7 @@ installed on your computer.
 | [CTF playbook cover](playbook) | `node playbook/build.mjs` | A PDF with 3 mm bleed and a PNG to share. The squares on Byte's flag are a message in binary, set at the top of the file; add `byte` after changing it |
 | [Event ID cards](idcard) | `node idcard/build.mjs` | A6 cards, front and back, for four roles. PDFs with 3 mm bleed |
 | [Member ID cards](idcard) | `node idcard/members.mjs` | A6 cards with a photo on the front, one for everyone in the list, and a blank one |
+| [Member ID cards with Byte](idcard) | `node idcard/members.mjs byte` | The same, with Byte behind the photo and a QR code on the back. Its links and handles are at the top of `idcard/byte.mjs` |
 | [Neck tags](idcard) | `node idcard/tag.mjs` | Lanyards for the event card and the member card, 20 x 900 mm, in black and in white. PDFs with 3 mm bleed |
 | [Black polo tee](polo) | `node polo/build.mjs` | The chest, sleeve and back prints at real size, a name print for everyone in the member list, and a picture of the shirt |
 | [Stickers](stickers) | `node stickers/build.mjs` | A 600 dpi PNG of each sticker, and an A4 sheet to cut out |

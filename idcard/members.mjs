@@ -1,9 +1,11 @@
 /**
  * Builds the club members' ID cards, with a photo on the front:
  *
- *   node idcard/members.mjs
+ *   node idcard/members.mjs         the card with a large photo
+ *   node idcard/members.mjs byte    the card with Byte, our mascot, behind the photo (see byte.mjs)
  *
  * 1. Put everyone in idcard/members/list.csv (opens in Excel): name, role, register_no, photo.
+ *    Leave register_no empty to keep it off Byte's card.
  * 2. Put their photos in the same folder, as JPG, PNG or WebP. Leave `photo` empty if the file
  *    is named after the person, e.g. "Asha Rao.jpg".
  * 3. Run it again. The cards are saved in that folder too.
@@ -34,7 +36,9 @@ const assets = join(here, "../brochure/assets");
 const members = readMembers();
 
 const uri = (type, data) => `data:${type};base64,${data.toString("base64")}`;
-const FRAME = [72, 85]; // mm, with the bleed on the right
+/** The other design, if it was asked for. */
+const byte = process.argv[2] === "byte" ? await import("./byte.mjs") : undefined;
+const FRAME = byte?.FRAME ?? [72, 85]; // mm, on the first card with the bleed on the right
 
 /** Turned upright, cropped to the frame from the top, and made black and white like the rest of the card. */
 async function portrait({ name, photo }) {
@@ -120,9 +124,9 @@ const MM = 96 / 25.4, SCALE = 3;
 const px = (mm) => Math.round(mm * MM * SCALE);
 
 /** The trimmed cards side by side, with round corners and the lanyard slot cut out. */
-async function preview(page, file) {
-  const [w, h, gap] = [px(105), px(148), px(9)];
-  const cut = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><path fill-rule="evenodd" d="M${px(3)} 0H${w - px(3)}A${px(3)} ${px(3)} 0 0 1 ${w} ${px(3)}V${h - px(3)}A${px(3)} ${px(3)} 0 0 1 ${w - px(3)} ${h}H${px(3)}A${px(3)} ${px(3)} 0 0 1 0 ${h - px(3)}V${px(3)}A${px(3)} ${px(3)} 0 0 1 ${px(3)} 0ZM${px(47)} ${px(4)}a${px(1.5)} ${px(1.5)} 0 0 0 0 ${px(3)}H${px(58)}a${px(1.5)} ${px(1.5)} 0 0 0 0 ${-px(3)}Z"/></svg>`);
+async function preview(page, file, round) {
+  const [w, h, gap, r] = [px(105), px(148), px(9), px(round)];
+  const cut = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><path fill-rule="evenodd" d="M${r} 0H${w - r}A${r} ${r} 0 0 1 ${w} ${r}V${h - r}A${r} ${r} 0 0 1 ${w - r} ${h}H${r}A${r} ${r} 0 0 1 0 ${h - r}V${r}A${r} ${r} 0 0 1 ${r} 0ZM${px(47)} ${px(4)}a${px(1.5)} ${px(1.5)} 0 0 0 0 ${px(3)}H${px(58)}a${px(1.5)} ${px(1.5)} 0 0 0 0 ${-px(3)}Z"/></svg>`);
   const layers = [];
   for (const [i, card] of (await page.$$(".card")).entries()) {
     layers.push({ input: await sharp(await card.screenshot()).resize(w, h, { fit: "fill" }).composite([{ input: cut, blend: "dest-in" }]).png().toBuffer(), left: gap + i * (w + gap), top: gap });
@@ -130,11 +134,13 @@ async function preview(page, file) {
   await sharp({ create: { width: gap + layers.length * (w + gap), height: h + 2 * gap, channels: 3, background: "#e9e9ec" } }).composite(layers).png().toFile(file);
 }
 
-const browser = await puppeteer.launch({ channel: "chrome", headless: true });
+const browser = await puppeteer.launch({ channel: "chrome", headless: true, args: byte ? ["--ignore-gpu-blocklist", "--disable-gpu-watchdog"] : [] });
+const card = byte ? await byte.design(browser, { email, vit, safe }) : { css: "", widest: 89, front, filled, blank, back, paste, round: 3 };
+const name = byte ? "-byte" : "";
 const page = await browser.newPage();
 await page.setViewport({ width: 800, height: 1000, deviceScaleFactor: SCALE });
 const show = async (sides) => {
-  await page.setContent(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DSCS member card</title><style>${css}</style></head><body>${sides}</body></html>`, { waitUntil: "load", timeout: 120000 });
+  await page.setContent(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DSCS member card</title><style>${css}${card.css}</style></head><body>${sides}</body></html>`, { waitUntil: "load", timeout: 120000 });
   await page.evaluate(async (widest) => {
     await document.fonts.ready;
     // A long name or role gets smaller until it fits on its line.
@@ -144,7 +150,7 @@ const show = async (sides) => {
       const { width } = range.getBoundingClientRect(), size = parseFloat(getComputedStyle(el).fontSize);
       if (width > widest) el.style.fontSize = `${(size * widest) / width}px`;
     }
-  }, 89 * MM);
+  }, card.widest * MM);
 };
 const save = async (file) => {
   writeFileSync(file, await page.pdf({ preferCSSPageSize: true, printBackground: true, timeout: 120000 }));
@@ -153,20 +159,20 @@ const save = async (file) => {
 
 // Our robot stands in for a member on the sample.
 const robot = uri("image/png", await sharp(join(assets, "wave.png")).png().toBuffer());
-const sample = front(`<img src="${robot}" alt="Sample photo" style="left:-12mm;top:9mm;width:96mm">`, filled({ name: "Your name", role: "Your role", register_no: "00ABC0000" }));
-await show(sample + back + front(paste, blank));
-await preview(page, join(here, "DSCS-member-card-preview.png"));
-await show(front(paste, blank) + back);
-await save(join(here, "DSCS-member-card-blank.pdf"));
+const sample = card.front(card.sample ?? `<img src="${robot}" alt="Sample photo" style="left:-12mm;top:9mm;width:96mm">`, card.filled(byte ? { name: "Your Name", role: "Your Role / Designation" } : { name: "Your name", role: "Your role", register_no: "00ABC0000" }));
+await show(sample + card.back + (byte ? "" : card.front(paste, blank)));
+await preview(page, join(here, `DSCS-member-card${name}-preview.png`), card.round);
+await show(card.front(card.paste, card.blank) + card.back);
+await save(join(here, `DSCS-member-card${name}-blank.pdf`));
 
 if (members.length) {
   let sides = "";
   for (const member of members) {
     const picture = await portrait(member);
-    sides += front(picture ? `<img class="whole" src="${picture}" alt="">` : paste, filled(member)) + back;
+    sides += card.front(picture ? `<img class="whole" src="${picture}" alt="">` : card.paste, card.filled(member)) + card.back;
   }
   await show(sides);
-  await save(join(folder, "DSCS-member-cards.pdf"));
+  await save(join(folder, `DSCS-member-cards${name}.pdf`));
   console.log(`${members.length} members`);
 } else console.log(`Nobody is in ${list} yet, so only the blank card was made.`);
 await browser.close();

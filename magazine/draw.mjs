@@ -1,4 +1,4 @@
-/** Draws Byte for print, for the covers of the magazine and the playbook. */
+/** Draws Byte for print, for the covers of the magazine and the playbook and for the member card. */
 import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join, normalize } from "node:path";
@@ -12,8 +12,8 @@ export const MM = 12;
 /** A4 with 3 mm of bleed on every side. */
 export const PAGE = [216, 303];
 
-/** Draws `side` of portrait.tsx for a whole page and saves it as `file`, with nothing behind it. `more` is passed on to it. */
-export async function drawByte(browser, side, file, more = {}) {
+/** Draws `side` of portrait.tsx for a whole page and saves it as `file`, with nothing behind it. `more` is passed on to it, and `size` is for a page that is not A4. */
+export async function drawByte(browser, side, file, more = {}, { page: sheet = PAGE, mm = MM } = {}) {
   const { outputFiles: [{ text: js }] } = await build({
     entryPoints: [join(here, "portrait.tsx")], bundle: true, write: false, format: "iife", jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' }, logLevel: "error",
     plugins: [{ name: "site", setup(b) {
@@ -26,7 +26,7 @@ export async function drawByte(browser, side, file, more = {}) {
     } }],
   });
   // Drawn half as large again and in six pieces, because the whole picture is too big for one go.
-  const [W, H] = PAGE.map((n) => n * MM * 1.5), w = W / 2, h = H / 3, tiles = [];
+  const [W, H] = sheet.map((n) => n * mm * 1.5), w = W / 2, h = H / 3, tiles = [];
   let cfg;
   const server = createServer((q, r) => {
     r.setHeader("content-type", q.url === "/s.js" ? "text/javascript" : "text/html");
@@ -48,5 +48,5 @@ export async function drawByte(browser, side, file, more = {}) {
     }
   } finally { server.close(); }
   const whole = await sharp({ create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(tiles).png().toBuffer();
-  await sharp(whole).resize(PAGE[0] * MM).png({ compressionLevel: 9 }).toFile(file);
+  await sharp(whole).resize(sheet[0] * mm).png({ compressionLevel: 9 }).toFile(file);
 }
