@@ -783,7 +783,6 @@
     max-width: 16rem;
     height: clamp(2.6rem, 4.4vw, 4.2rem);
     object-fit: contain;
-    filter: grayscale(1);
     mix-blend-mode: multiply;
   }
 

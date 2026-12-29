@@ -50,7 +50,7 @@ needs placeholder text.
 | Events | `events` | The Events page and its links are hidden until the first entry |
 | Past events | `showcase` | Photos are added separately, see below |
 | Committee | `committees` | The team page's 3D updates by itself |
-| Sponsors | `partners` | The moving strip invites sponsors until there is an entry |
+| Partners and sponsors | `partners` | One moving row for each kind. The strip invites sponsors until there is an entry |
 | Initiatives | `initiatives` | Hidden until `show.initiatives` is `true` |
 | Resources, member work | `resources`, `highlights` | Only add member work the committee has verified |
 | Contact details | `site` | The contact form stays closed until `site.email` is set |
@@ -89,8 +89,10 @@ films of the robot, and the page says photos are coming soon.
 
 - **People:** give each one a `name` and, if you like, a `photo`, `batch`, `bio` and `links`. Photos go in
   `public/people` and are written as `"/people/name.jpg"`.
-- **Sponsors:** logos go in `public/partners` and are written as `"/partners/name.svg"`. Use the version meant for
-  white backgrounds; they are shown in greyscale. Only add organisations that have agreed to be listed.
+- **Partners and sponsors:** set `kind` to `"community"` or `"sponsor"` to choose the row. Logos go in
+  `public/partners` and are written as `"/partners/name.svg"`. Use the version meant for white backgrounds; they
+  keep their own colours. Without a logo, the name is set in type. Only add organisations that have agreed to be
+  listed.
 
 ## Print and video
 

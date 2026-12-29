@@ -270,11 +270,16 @@ export type Partner = {
   /** File in public/partners, written as "/partners/name.svg". Without one, the name is set in type. */
   logo?: string;
   href?: string;
+  /** Which row they glide in. */
+  kind: "community" | "sponsor";
 };
 /**
- * Sponsors and companies DSCS has worked with, shown in the moving strip under
+ * Community partners and sponsors, each kind in its own moving row, shown under
  * the hero on the home page, and above the footer on the others. Only add organisations that have agreed to be listed.
  */
-export const partners: Partner[] = [];
+export const partners: Partner[] = [
+  { name: "GAMKERS", href: "https://gamkers.in/", kind: "community" },
+  { name: "010 Editor", logo: "/partners/010-editor.png", href: "https://www.sweetscape.com/010editor/", kind: "sponsor" },
+];
 /** What the strip says while the list above is empty. */
 export const invitations = ["Sponsor DSCS", "Speak to our members", "Collaborate on a project"];
