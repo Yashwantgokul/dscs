@@ -9,7 +9,7 @@ const structure = [
   ["Dean, SCOPE", "Oversees the society on behalf of the school."],
   ["Faculty coordinators and mentor", "Guide activities and mentor the committee."],
   ["Founders", "The President and Vice President. They lead the society and its committee."],
-  ["Department leads", "Six leads and their teams. They run the society day to day."],
+  ["Department leads", "Technical, Event Management and Outreach. With their teams, they run the society day to day."],
 ];
 
 export default function About() {

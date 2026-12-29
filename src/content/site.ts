@@ -278,10 +278,6 @@ export const committees: { year: string; levels: Level[] }[] = [
           { role: "Technical Lead", duty: "Leads technical learning, secure development and research." },
           { role: "Event Management Lead", duty: "Leads scheduling, logistics, permissions and event days." },
           { role: "Outreach Lead", duty: "Leads industry connections, alumni engagement, sponsorships and social media." },
-          // Give these their department's name once it is decided, and say what it does in `duty`.
-          { role: "Department Lead" },
-          { role: "Department Lead" },
-          { role: "Department Lead" },
         ],
       },
     ],
