@@ -1,0 +1,92 @@
+{
+  "end": 20,
+  "voice": {
+    "world": 0.1,
+    "connection": 1.55,
+    "system": 3.17,
+    "vit": 5.0,
+    "curiosity": 7.55,
+    "united": 8.65,
+    "prepared": 9.8,
+    "tonight": 11.4,
+    "name": 13.7,
+    "society": 16.36,
+    "dscs": 18.22
+  },
+  "shots": {
+    "world": 0,
+    "weak": 1.5,
+    "worth": 3.12,
+    "vit": 4.95,
+    "curiosity": 7.5,
+    "prepared": 9.75,
+    "tonight": 11.35,
+    "name": 13.3,
+    "turn": 14.5,
+    "grin": 15.82,
+    "final": 16.3
+  },
+  "hurt": 2.25,
+  "dark": 13.15,
+  "name": 13.6,
+  "flash": 15.36,
+  "dscs": 18.2,
+  "motto": 18.85,
+  "mottoStep": 0.2,
+  "photo": {
+    "x": 1122,
+    "y": 1100,
+    "toY": 820,
+    "scale": 0.77
+  },
+  "captions": [
+    [
+      0.12,
+      1.5,
+      "IN A WORLD DRIVEN BY",
+      "TECHNOLOGY"
+    ],
+    [
+      1.56,
+      3.12,
+      "WHERE EVERY CONNECTION HAS A",
+      "VULNERABILITY"
+    ],
+    [
+      3.18,
+      4.95,
+      "AND EVERY SYSTEM HAS SOMETHING",
+      "WORTH PROTECTING"
+    ],
+    [
+      5.85,
+      7.5,
+      "A NEW GENERATION IS",
+      "STEPPING FORWARD"
+    ],
+    [
+      7.56,
+      8.62,
+      "DRIVEN BY",
+      "CURIOSITY"
+    ],
+    [
+      8.66,
+      9.75,
+      "UNITED BY",
+      "TECHNOLOGY"
+    ],
+    [
+      9.8,
+      11.35,
+      "PREPARED TO DEFEND THE",
+      "DIGITAL WORLD"
+    ],
+    [
+      11.42,
+      13.1,
+      "TONIGHT, A NEW",
+      "IDENTITY EMERGES"
+    ]
+  ]
+}

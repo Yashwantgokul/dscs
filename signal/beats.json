@@ -1,0 +1,19 @@
+{
+  "end": 30,
+  "shots": { "storm": 0, "city": 3.3, "beam": 8, "vit": 13, "still": 17, "turn": 18.1, "visor": 19, "walk": 21.6, "wide": 25.2 },
+  "strikes": [[0.3, 1, -5], [2.1, 0.75, 6], [13.05, 0.5, -13], [15.9, 0.85, 15], [20.2, 1.1, -4], [22.5, 1, 5, 13], [23.15, 1.2, -9], [25.2, 0.7, 8], [27.7, 0.55, -8], [28.35, 0.6, 8], [29.0, 0.9, -7]],
+  "outs": [5.3, 5.75, 6.2, 6.6, 6.95, 7.3],
+  "switch": 8.5, "code": 9.1, "decode": [10.9, 12.2],
+  "line": 19.5, "static": 19.8, "face": 20.2, "tear": 20.7, "grin": 21.0,
+  "dark": 21.5, "steps": [21.85, 22.175, 22.825], "near": 22.5, "here": 23.15, "print": [23.7, 24.2],
+  "name": 24.05, "dscs": 25.35, "motto": [27.7, 28.35, 29.0],
+  "voice": { "weakness": 3.5, "looking": 5.5, "trace": 8.95, "found": 10.9, "vit": 13.2, "name": 24.07, "society": 25.68, "decode": 27.72, "defend": 28.37, "dominate": 29.02 },
+  "captions": [
+    [3.5, 5.3, "EVERY SYSTEM HAS A", "WEAKNESS"],
+    [5.5, 7.7, "AND SOMEONE IS ALWAYS", "LOOKING FOR IT"],
+    [8.95, 10.7, "THEY LEFT", "NO TRACE"],
+    [10.9, 12.25, "WE FOUND THE", "FINGERPRINT"],
+    [14.35, 15.86, "A NEW GUARDIAN", "RISES"]
+  ],
+  "words": [[12.3, 13, "DECODE"], [15.9, 17, "DEFEND"], [23.15, 24.0, "DOMINATE"]]
+}
