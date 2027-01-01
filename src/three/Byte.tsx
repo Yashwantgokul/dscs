@@ -312,7 +312,8 @@ function ArmRig({ kit, wear, side, shoulder, elbow }: { kit: Kit; wear: HoodieKi
           <mesh geometry={kit.forearm} material={kit.ceramic} position={[0, -0.02, 0]} userData={under} castShadow receiveShadow />
           <mesh geometry={kit.ring} material={kit.silver} position={[0, -0.482, 0]} rotation={[Math.PI / 2, 0, 0]} scale={0.062} />
           <mesh geometry={kit.sphere} material={kit.joint} position={[0, -0.52, 0]} scale={0.046} />
-          <group position={[0, -0.62, 0]} rotation={[0, -side * 0.9, 0]} scale={1.25}>
+          {/* Mirrored front to back, or the thumb would be on the wrong side. Poses that scale the hand must keep the minus. */}
+          <group position={[0, -0.62, 0]} rotation={[0, side * (Math.PI - 0.9), 0]} scale={[1.25, 1.25, -1.25]}>
             <mesh geometry={kit.palm} material={kit.ceramic} castShadow />
             {[-0.047, -0.016, 0.016, 0.047].map((x, i) => (
               <Finger key={x} kit={kit} x={x} spread={x * 2.2} curl={0.2 + i * 0.02} size={i === 0 || i === 3 ? 0.88 : 1} />

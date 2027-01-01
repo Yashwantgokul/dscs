@@ -366,7 +366,7 @@ function bump(t: number): Lens {
     n.fingers.forEach((f) => { f[0].rotation.set(0, 0, f[0].rotation.z * 0.5, "ZXY"); curl(f, 1.62, TUNE.tuck); });
     const th = TUNE.thumb; point(n.thumb, n.h.localToWorld(V(-rs * th[0], th[1], th[2]))); 
     arm(q, far, V(far === "L" ? -0.66 : 0.66, -0.86, 0.02));
-    hand(q, far).h.scale.set(1.25, 1.25, 1.25);
+    hand(q, far).h.scale.set(1.25, 1.25, -1.25);
   }
   face(a, { x: 0.1, smile: joy }); face(b, { x: -0.1, smile: joy }); hood(a, 0, 1); hood(b, 1, 0);
   burst.visible = t > HIT && after < 1; burst.position.set(0, 0.24, 0.8); (burst.material as any).uniforms.uP.value = after;
@@ -378,7 +378,7 @@ function bump(t: number): Lens {
 /** One robot in the dark. Lights come up on the others, who were there all along. */
 const CREW = [[0, 0, 0], [-1.78, -0.02, -0.6], [1.78, 0.03, -0.6], [-3.5, 0.04, -1.4], [3.5, -0.03, -1.4]];
 const FOUND = [0, 1.7, 2.5, 3.3, 3.9];
-function rest(b: Bot, side: "L" | "R", sway: number) { arm(b, side, V((side === "L" ? -1 : 1) * (0.7 + sway), -0.86, 0.12)); hand(b, side).h.scale.set(1.25, 1.25, 1.25); }
+function rest(b: Bot, side: "L" | "R", sway: number) { arm(b, side, V((side === "L" ? -1 : 1) * (0.7 + sway), -0.86, 0.12)); hand(b, side).h.scale.set(1.25, 1.25, -1.25); }
 function crew(t: number): Lens {
   const wave = (i: number) => span(t, 4.6 + i * 0.22, 5.2 + i * 0.22) * (1 - span(t, 7.6, 8.2));
   bots.forEach((b, i) => {
@@ -406,7 +406,7 @@ function cheer(t: number): Lens {
     const b = bots[i], s = [0, -1, 1][i], hop = go * Math.abs(Math.sin((t - 0.35) * 5.2 + i * 0.35)) * 0.2 * (1 - 0.6 * span(t, 1.8, 2.9));
     b.root.current.position.set(s * 1.9, hop + (i ? -0.04 : 0.1), i ? -0.35 : 0); b.root.current.rotation.set(0, -s * 0.3, 0); b.torso.current.rotation.set(-0.05 * go, 0, 0);
     b.neck.current.rotation.set(-0.16 * go, 0.1 * drift(t * 2, i), 0.06 * Math.sin(t * 5 + i) * go);
-    for (const [side, q] of [["L", -1], ["R", 1]] as const) { arm(b, side, V(q * 0.7, -0.86, 0.12).lerp(V(q * (0.78 + 0.05 * Math.sin(t * 9 + i)), 1.32, 0.3), go)); const n = hand(b, side); n.h.scale.set(1.25, 1.25, 1.25); n.fingers.forEach((f) => curl(f, mix(0.3, 1.5, go), mix(0.3, 1.7, go))); curl(n.thumb, mix(0.3, 1.1, go), mix(0.3, 1.2, go)); }
+    for (const [side, q] of [["L", -1], ["R", 1]] as const) { arm(b, side, V(q * 0.7, -0.86, 0.12).lerp(V(q * (0.78 + 0.05 * Math.sin(t * 9 + i)), 1.32, 0.3), go)); const n = hand(b, side); n.h.scale.set(1.25, 1.25, -1.25); n.fingers.forEach((f) => curl(f, mix(0.3, 1.5, go), mix(0.3, 1.7, go))); curl(n.thumb, mix(0.3, 1.1, go), mix(0.3, 1.2, go)); }
     face(b, { smile: span(t, 0.2, 0.5), power: 1 }); hood(b, i, i === 1 ? 1 : 0); b.wear.print.color.setScalar(0.7);
   });
   light("key", V(0, 3.4, 5), V(0, 0.4, 0), 24); light("rimL", V(-4.5, 3, -3), V(0, 0.5, 0), 60); light("rimR", V(4.5, 3, -3), V(0, 0.5, 0), 60); light("fill", V(0, 0, 4), V(0, 0, 0), 0.6);
