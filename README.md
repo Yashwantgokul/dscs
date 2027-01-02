@@ -131,6 +131,7 @@ installed on your computer.
 | [Neck tags](idcard) | `node idcard/tag.mjs` | Lanyards for the event card, the member card and the core team, 20 x 900 mm, in black and in white. PDFs with 3 mm bleed |
 | [Black polo tee](polo) | `node polo/build.mjs` | The chest, sleeve and back prints at real size, a name print for everyone in the member list, and a picture of the shirt |
 | [Stickers](stickers) | `node stickers/build.mjs` | A 600 dpi PNG of each sticker, and an A4 sheet to cut out |
+| [Community badge](badge) | `node badge/build.mjs` | A PNG with a clear background and a 58 mm round badge as a PDF with 3 mm bleed. The marks round the rim are a message in binary, set at the top of the file |
 | [Robot clips](clips) | `node clips/build.mjs` | The silent films in `public/film` and their stills. Add a clip's name to make only that one, or `brochure` for the brochure's two robot pictures |
 | [Sponsor video](video) | `node video/build.mjs` | Wide MP4. Add `tall` for Reels and Shorts |
 
