@@ -375,6 +375,7 @@ export type Partner = {
 export const partners: Partner[] = [
   { name: "GAMKERS", href: "https://gamkers.in/", kind: "community" },
   { name: "010 Editor", logo: "/partners/010-editor.png", href: "https://www.sweetscape.com/010editor/", kind: "sponsor" },
+  { name: "Vulners", logo: "/partners/vulners.png", href: "https://vulners.com/", kind: "sponsor" },
 ];
 /** What the strip says while the list above is empty. */
 export const invitations = ["Sponsor DSCS", "Speak to our members", "Collaborate on a project"];

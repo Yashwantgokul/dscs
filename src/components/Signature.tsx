@@ -44,8 +44,8 @@ export function Signature({ className }: { className?: string }) {
         </linearGradient>
       </defs>
       <g className="sign-wires">
-        {wires.map(({ x, y, at }) => (
-          <g key={x} transform={`translate(${x} ${y})`}>
+        {wires.map(({ x, y, at }, i) => (
+          <g key={i} transform={`translate(${x} ${y})`}>
             <path d={`M0 0V${DEPTH}`} stroke="#fff" strokeOpacity={0.36} strokeWidth={0.018} />
             <rect className="sign-signal" x={-0.03} width={0.06} height={1.1} fill="url(#sign-tail)" style={vars({ "--at": `${at}s` })} />
           </g>
