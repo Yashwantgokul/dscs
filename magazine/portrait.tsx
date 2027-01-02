@@ -1,5 +1,5 @@
 /**
- * Byte's portraits for print: the magazine's front and back cover, the playbook's cover and both sides of the member card, with nothing behind him.
+ * Byte's portraits for print: the magazine's front and back cover, the playbook's cover, both sides of the member card and the badge, with nothing behind him.
  * `draw.mjs` runs this in Chrome. The poses, the camera and the lights are all here. A picture covers the whole page, bleed included.
  */
 import { Environment, Lightformer } from "@react-three/drei";
@@ -9,13 +9,16 @@ import { createRoot } from "react-dom/client";
 import * as THREE from "three";
 import { MarchingCubes } from "three/examples/jsm/objects/MarchingCubes.js";
 import { ArmRig, emblemTexture, palmShape, useKit } from "@/three/Byte";
+import { shapeHood } from "@/three/hood";
 import { HoodieBody, collar as collarShape, useHoodie } from "@/three/Hoodie";
 import { skin } from "@/three/surfaces";
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-const { tile, side } = (window as any).CFG as { tile: [number, number, number, number, number, number]; side: "front" | "back" | "flag" | "beside" | "thumb" };
+const { tile, side } = (window as any).CFG as { tile: [number, number, number, number, number, number]; side: "front" | "back" | "flag" | "beside" | "thumb" | "badge" };
 /** On the member card he stands in the dark, behind everything else. */
 const dark = side === "beside" || side === "thumb";
+/** On the badge he wears his hood, and his eyes and one of his lights are yellow. */
+const hooded = side === "badge", YELLOW = "#ffcc12";
 
 /** Knuckle and joint say how far a finger is folded. `lean` tips it sideways and `at` moves its root, to cross two of them. */
 type Finger = { knuckle: number; joint: number; lean?: number; at?: [number, number, number] };
@@ -60,9 +63,15 @@ const POSES: Record<typeof side, Pose> = {
     hand: { wrist: V(-0.62, 0.24, 0.5), yaw: 0, roll: 0, pitch: 0, size: 1, elbow: V(-0.4, -1, -0.1) },
     fingers: [...folded, folded[2]],
   },
+  /** On the community badge, hood up and a finger to his visor: you did not see him. */
+  badge: {
+    turn: -0.1, nod: 0.1, look: 0.04, tilt: 0.07, eyes: [0, 0.1],
+    hand: { wrist: V(0.03, 0.44, 0.66), yaw: -1.15, roll: 0.03, pitch: 0, size: 1.8, elbow: V(-1, -1.5, 0.3) },
+    fingers: [{ knuckle: 0.02, joint: 0.06, at: [0.04, -0.056, 0] }, ...folded],
+  },
 };
 const POSE = POSES[side];
-const CAMERA = side === "beside" ? { from: V(-0.76, 0.76, 9), at: V(-0.76, 0.76, 0), tall: 2.3 } : side === "thumb" ? { from: V(-0.79, 0.73, 9), at: V(-0.79, 0.73, 0), tall: 2.65 } : side === "flag" ? { from: V(-0.2, 0.42, 9), at: V(-0.2, 0.42, 0), tall: 6.9 } : { from: V(0, 0.478, 9), at: V(0, 0.478, 0), tall: 2.6 };
+const CAMERA = hooded ? { from: V(0, 0.55, 9), at: V(0, 0.55, 0), tall: 2.5 } : side === "beside" ? { from: V(-0.76, 0.76, 9), at: V(-0.76, 0.76, 0), tall: 2.3 } : side === "thumb" ? { from: V(-0.79, 0.73, 9), at: V(-0.79, 0.73, 0), tall: 2.65 } : side === "flag" ? { from: V(-0.2, 0.42, 9), at: V(-0.2, 0.42, 0), tall: 6.9 } : { from: V(0, 0.478, 9), at: V(0, 0.478, 0), tall: 2.6 };
 
 /** Bends an arm so its wrist lands on `wrist`, with the elbow towards `pole`. */
 function bend(shoulder: THREE.Object3D, elbow: THREE.Object3D, from: THREE.Vector3, wrist: THREE.Vector3, pole: THREE.Vector3) {
@@ -172,7 +181,12 @@ function Portrait() {
     root.current.traverse((o: any) => { if (o.userData.under) o.visible = false; });
     neck.current.rotation.set(POSE.nod, POSE.look, POSE.tilt);
     // From the front, only ragged ends of the folded hood would show beside his neck.
-    root.current.traverse((o: any) => { if (o.geometry === wear.hood) o.visible = side === "back"; });
+    root.current.traverse((o: any) => { if (o.geometry === wear.hood) o.visible = side === "back" || hooded; });
+    if (hooded && !count.current) {
+      // The hood turns with his head, round the top of his neck.
+      neck.current.updateMatrix();
+      shapeHood(wear.hood, 1, neck.current.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(0, -0.66, 0)));
+    }
 
     sR.current.rotation.set(-0.06, 0, 0.17);
     eR.current.rotation.set(-0.32, 0, 0);
@@ -216,10 +230,10 @@ function Portrait() {
     kit.sphere = new THREE.SphereGeometry(1, 96, 64);
     kit.disc = new THREE.CylinderGeometry(1, 1, 1, 160);
     kit.ring = new THREE.TorusGeometry(1, 0.13, 32, 200);
-    const open = collarShape(0), end = V(0, 0, 0);
+    const open = collarShape(hooded ? 1 : 0), end = V(0, 0, 0);
     // The roll of the collar does not quite meet itself. Up close light shows through the slit, so here its end is drawn over to its start.
     const closed: typeof open = (u, v, out) => open(u, v, out).lerp(open(u, v - 1, end), THREE.MathUtils.smoothstep(v, 0.8, 1));
-    wear.collar = skin(side === "flag" || dark ? closed : open, 440, 120);
+    wear.collar = skin(side === "flag" || dark || hooded ? closed : open, 440, 120);
     wear.fabric.side = THREE.DoubleSide;
     // The playbook's brighter room would turn his glass and his hoodie grey.
     if (side === "flag") {
@@ -240,6 +254,14 @@ function Portrait() {
 
   useMemo(() => {
     if (side === "flag" || dark) return;
+    if (hooded) {
+      // Narrowed eyes, low at the nose and high at the temples.
+      const plain = kit.face.fragmentShader;
+      kit.face.fragmentShader = plain.replace("float d = min(eye(p - vec2(-0.33, 0.0)), eye(p - vec2(0.33, 0.0)));", "vec2 q = vec2(abs(p.x) - 0.33, p.y); float d = max(box(q, vec2(0.235, 0.15), 0.06), (q.y - 0.02 - 0.44 * q.x) / 1.093);")
+        .replace("vec4(vec3(1.0), a)", "vec4(mix(vec3(1.0, 0.72, 0.03), vec3(1.0, 0.86, 0.3), core), a)");
+      if (!kit.face.fragmentShader.includes("vec2 q = vec2(abs(p.x) - 0.33, p.y);") || !kit.face.fragmentShader.includes("0.72")) throw new Error("Byte's face has changed: the narrowed eyes no longer fit it.");
+      return;
+    }
     // A wink: the eye on the viewer's right is the smiling one.
     const shader = kit.face.fragmentShader;
     kit.face.fragmentShader = shader.replace("float eye(vec2 p){", "float eye(vec2 p, float smile){").replace("mix(open, arc, uSmile)", "mix(open, arc, smile)")
@@ -302,6 +324,26 @@ const Night = () => (
   </>
 );
 
+/** Lit from behind for the badge: yellow from the left, white from the right, and just enough in front to read him. */
+const Reveal = () => (
+  <>
+    <Environment resolution={1024} frames={1}>
+      <color attach="background" args={["#262626"]} />
+      <Lightformer form="rect" intensity={2.2} position={[-2.5, 5, 4]} target={[0, 0.8, 0]} scale={[4, 2, 1]} />
+      <Lightformer form="rect" color={YELLOW} intensity={9} position={[-5, 2, -2.5]} target={[0, 0.8, 0]} scale={[2, 6, 1]} />
+      <Lightformer form="rect" intensity={8} position={[5, 2.5, -2.5]} target={[0, 0.8, 0]} scale={[2, 6, 1]} />
+      <Lightformer form="rect" color="#000" intensity={1} position={[0, -5, 0]} rotation-x={-Math.PI / 2} scale={[12, 12, 1]} />
+    </Environment>
+    <Key at={[-2.5, 5, 6]} power={1.5} bias={0.04} />
+    <directionalLight color={YELLOW} position={[-5, 2.5, -3.5]} intensity={7} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0006} shadow-normalBias={0.05}>
+      <orthographicCamera attach="shadow-camera" args={[-1.8, 1.8, 2, -1.6, 0.1, 20]} />
+    </directionalLight>
+    <directionalLight position={[5, 3.5, -3.5]} intensity={6} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0006} shadow-normalBias={0.05}>
+      <orthographicCamera attach="shadow-camera" args={[-1.8, 1.8, 2, -1.6, 0.1, 20]} />
+    </directionalLight>
+  </>
+);
+
 /** One big soft light, and black flags at the sides that draw the edges of the white helmet. */
 const Studio = () => (
   <>
@@ -322,7 +364,7 @@ createRoot(document.getElementById("r")!).render(
   <Canvas camera={{ position: CAMERA.from, fov, near: 1, far: 40 }} dpr={1} shadows={{ type: THREE.PCFShadowMap }}
     onCreated={({ camera }: any) => { camera.lookAt(CAMERA.at); camera.setViewOffset(...tile); }}
     gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1 }}>
-    {dark ? <Night /> : <Studio />}
+    {hooded ? <Reveal /> : dark ? <Night /> : <Studio />}
     <Portrait />
     {side === "flag" && <Flag />}
   </Canvas>);
