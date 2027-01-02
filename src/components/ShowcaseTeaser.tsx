@@ -5,7 +5,7 @@ import { Picture } from "./Showcase";
 import { Slot } from "./Slot";
 import { Band, Button, Heading } from "./ui";
 
-/** Home page: the latest event, its flag and three of its photos. */
+/** Home page: the events DSCS has run, with the latest one named and three of its photos. */
 export function ShowcaseTeaser() {
   if (!hasShowcase) return null;
   const event = showcase[0];
@@ -18,8 +18,13 @@ export function ShowcaseTeaser() {
     <Band tone="studio" className="py-24">
       <div className="grid items-center gap-x-10 lg:grid-cols-[1.25fr_1fr]">
         <div className="order-2 lg:order-1">
-          <Heading className="uppercase">{event.title}</Heading>
-          <p className="lead mt-6 mb-9">{event.text}</p>
+          <Heading className="uppercase">Our events</Heading>
+          <p className="lead mt-6">What DSCS has run so far, and the people who turned up for it.</p>
+          <p className="mt-6 mb-9 text-lg">
+            <span className="muted">Latest: </span>
+            <span className="font-semibold">{event.title}</span>
+            {event.date && <span className="muted">, {event.date}</span>}
+          </p>
           <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
             <Button href="/showcase">{real ? "See the photos" : "Open the showcase"}</Button>
             {clip && <FilmToggle />}
