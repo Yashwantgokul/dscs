@@ -129,7 +129,6 @@ export const writeups: Writeup[] = [
     title: "Guide to Flag",
     text: "The capture the flag DSCS ran on TryHackMe, solved one task at a time.",
     room: { label: "Open the room on TryHackMe", href: "https://tryhackme.com/jr/guidetoflag" },
-    soon: true,
   },
 ];
 export const hasWriteups = writeups.length > 0;

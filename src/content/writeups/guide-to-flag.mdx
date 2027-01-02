@@ -1,35 +1,215 @@
-{/*
-  The walkthrough goes in this file. Copy this block for each task, outside the comment:
-
-  ## Task 1: Its name
-
-  What the task gives you, and what it asks for.
-
-  ```bash
-  the command you ran
-  ```
-
-  Why it worked, and anything you tried first that didn't.
-
-  ![What the screenshot shows](/writeups/guide-to-flag/task-1.png)
-
-  <Flag is="THM{the_flag}" />
-
-  ### How to prevent it
-
-  What the developer should have done instead.
-
-  When it is finished, remove `soon: true` from its entry in src/content/site.ts.
-*/}
-
 ## About the room
 
-Guide to Flag is the capture the flag DSCS ran, and it lives on TryHackMe. A capture the flag is a set of security
-puzzles. Each one hides a short piece of text, the flag, and finding it proves you solved the puzzle.
+Guide to Flag is the capture the flag DSCS ran, built for people capturing their very first flag. It came in two parts: a
+TryHackMe room, and a self-hosted web app we called Blue Sky. A capture the flag is a set of security puzzles. Each one
+hides a short piece of text, the flag, and finding it proves you solved the puzzle.
 
 ## Try it yourself first
 
-You need a TryHackMe account to join the room. Have a go at each task before you read its solution here: being stuck for
-a while is where most of the learning happens.
+Have a go at each task before you read its solution here: being stuck for a while is where most of the learning happens.
+You need a TryHackMe account to join the room.
 
 [Join Guide to Flag on TryHackMe](https://tryhackme.com/jr/guidetoflag)
+
+## The Blue Sky web lab
+
+Blue Sky is a deliberately vulnerable web app, Breaking Bad themed, with eight web challenges. You log in as a low-level
+"mule" and work your way up to "kingpin". Every flag looks like `CYS{...}`. Below is the intended path through each one,
+with the wrong turns that teach you why the vulnerability is there.
+
+The challenges stand on their own, but one natural order is: read the source to get in, use the search page to leak
+profile IDs, step through them to reach the admin, then pick off the rest.
+
+## Task 1: Source code credential leak
+
+The login page is the only door in, and it hands you the key. Open it and view the page source (`Ctrl + U`). A developer
+comment left in the HTML spells out a test account:
+
+```text
+user: capn_cook  /  pass: meth
+```
+
+Log in with those. You land as **Hector**, role `mule`, profile ID `483217`. The same comment prints the first flag
+outright, because secrets written into a template are served to everyone who asks for the page.
+
+<Flag is="CYS{ch3m15try_15_th3_5tudy_0f_ch4ng3}" />
+
+### How to prevent it
+
+Keep credentials and secrets out of source entirely. Read them from environment variables or a secrets manager at
+runtime, and never commit a "test account" comment that ships to production.
+
+## Task 2: IDOR
+
+Once logged in, your own profile lives at a guessable address:
+
+```text
+/profile?id=483217
+```
+
+The `id` is just your six-digit profile ID in the URL. Change it to someone else's and the page loads their profile with
+no check that it is yours. That is an Insecure Direct Object Reference: the server trusts the ID without asking whether
+you are allowed to see it.
+
+The three real accounts are `483217` (Hector, mule), `701954` (Jesse Pinkman, chemist) and `236481` (Walter White,
+kingpin). You will often find these IDs through the SQL injection in Task 6 first. Open the lowest one:
+
+```text
+/profile?id=236481
+```
+
+Walter White's profile is the kingpin, and it reveals the flag.
+
+<Flag is="CYS{1_4m_th3_0n3_wh0_kn0ck5}" />
+
+### How to prevent it
+
+Check ownership on every object lookup. The server should confirm the logged-in session owns (or has a role permitting)
+the requested record before returning it, not assume that holding the ID is proof enough.
+
+## Task 3: OTP brute-force
+
+Start a password reset at `/forgot-password` and submit `capn_cook`. You reach `/verify-otp`, which asks for a
+four-digit code. There is no rate limit, no lockout and the code is static, so all ten thousand possibilities are open to
+you.
+
+A correct code returns `302 Found` with `Location: /reset-password`; a wrong one re-renders the verify page. That
+difference is all a script needs to recognise the hit. The configured code is `6387`:
+
+```bash
+curl -i -X POST \
+  -b "connect.sid=<YOUR_SESSION_COOKIE>" \
+  -d "otp=6387" \
+  http://localhost:3000/verify-otp
+```
+
+Follow through to `/reset-password` and the flag appears. (The reset itself is a no-op on this demo database.)
+
+<Flag is="CYS{p455w0rd_15_n0t_b34n5_j3553}" />
+
+### How to prevent it
+
+Rate-limit and lock out repeated attempts, expire one-time codes quickly, and generate them with enough entropy that
+guessing the whole space is not feasible.
+
+## Task 4: Cookie privilege escalation
+
+Try `/admin` as the mule and you get `403 Forbidden`. Open the browser dev tools (`F12` then Application then Cookies)
+and you will find a cookie named `access-lvl` set to `mule`. The server reads your privilege straight from that cookie,
+and you control it.
+
+Change the value from `mule` to `kingpin` and reload `/admin`. The app trusts the edited cookie and lets you in.
+
+<Flag is="CYS{fr0m_str33t_mul3_t0_k1ngp1n}" />
+
+### How to prevent it
+
+Never trust a client-side value for authorisation. Keep the role in the server-side session (or a signed, server-verified
+token) and check that, not a cookie the user can rewrite.
+
+## Task 5: Stored XSS
+
+The feedback board at `/feedback` stores whatever you post and renders it back without escaping (the template writes the
+message with `<%- msg.message %>`, which emits raw HTML). Post a script and it runs for anyone who views the board:
+
+```html
+<script>alert(document.domain)</script>
+```
+
+When the payload executes, the page reveals the flag. A fresh start has only a clean welcome message, so any execution is
+your own doing. (Restarting the app clears submitted payloads.)
+
+<Flag is="CYS{th3_fly_1n_th3_l4b0r4t0ry}" />
+
+### How to prevent it
+
+Escape user content on output by default, and add a Content-Security-Policy that blocks inline scripts. Treat every stored
+value as untrusted when it is rendered, not only when it is received.
+
+## Task 6: SQLite injection
+
+The employee search at `/search` builds its query by pasting your input straight into the SQL string, so a normal search
+is exact-match: `Hank Schrader` returns one row, `Hank` returns none. Break out of the quotes and you control the query.
+
+Confirm the injection by making the condition always true:
+
+```sql
+' OR 1=1 --
+```
+
+That dumps every employee, and the status column leaks the profile IDs you need for Task 2. Next, find the column count,
+then fingerprint and enumerate the database:
+
+```sql
+' ORDER BY 3 --
+' ORDER BY 4 --
+' UNION SELECT 1,sqlite_version(),3 --
+' UNION SELECT name,type,sql FROM sqlite_master WHERE type='table' --
+```
+
+`ORDER BY 4` errors out ("term out of range"), so there are three columns. The `sqlite_master` table lists the tables,
+including `secret_ingredients`. Pull the flag from it:
+
+```sql
+' UNION SELECT label,value,'secret_flag' FROM secret_ingredients --
+```
+
+The `Blue Sky Formula` row holds the flag.
+
+<Flag is="CYS{d4t4b453_d1550lv3d_1n_4c1d}" />
+
+### How to prevent it
+
+Use parameterised queries (prepared statements with bound values) so input is never parsed as SQL. String concatenation
+into a query is the root cause every time.
+
+## Task 7: Simulated SSRF
+
+The Asset Sync page at `/asset-sync` is only available once you reach a chemist-tier account (see Task 8). It looks like a
+server-side request forgery target: give it a URL and it "fetches" an internal resource. In this lab the fetch is mocked,
+so no real request leaves the server, and it responds to loopback-style or internal-looking values. The trigger keyword is
+`secret`:
+
+```text
+http://127.0.0.1/secret
+```
+
+The response prints a fake internal infrastructure dump (the ABQ Chemical Proxy Gateway, Vamonos Pest Storage, The
+Krystal Ship) and the flag.
+
+<Flag is="CYS{m4dr1g4l_3l3ctr0m0t1v3_g4t3w4y}" />
+
+### How to prevent it
+
+In a real app, never let user input decide what the server connects to. Allow-list destinations, block loopback,
+link-local (`169.254.0.0/16`) and private ranges, and resolve-then-check the host before making the request.
+
+## Task 8: Hidden parameter fuzzing
+
+Check `/robots.txt` first. It disallows `/admin` and `/superlab-vault/` but allows `/error`. Visit `/error` and it always
+returns the same small message, which makes it a good baseline for fuzzing: the real parameter stands out because its
+response is a different size.
+
+Fuzz the parameter name, then its value:
+
+```bash
+ffuf -u "http://localhost:3000/error?FUZZ=true" -w parameter_wordlist.txt -fs 60
+ffuf -u "http://localhost:3000/error?debug=FUZZ" -w values.txt
+```
+
+The hidden parameter is `debug` and its value is `true`. A recognised parameter with a wrong value gives an intermediate
+"value is invalid" message, which tells you the name is right. Request it directly:
+
+```text
+http://localhost:3000/error?debug=true
+```
+
+The debug response leaks a development environment dump with the chemist credentials (`pollos_manager` / `imdev`, profile
+ID `701954`) and the flag. Logging in as that user unlocks the dashboard cards for Asset Sync and the Admin Panel.
+
+<Flag is="CYS{fuzz1ng_th3_l05_p0ll05_m3nu}" />
+
+### How to prevent it
+
+Strip debug endpoints and verbose error modes from production builds, gate them behind real authentication, and never let
+an error response carry credentials, environment details or stack traces.
